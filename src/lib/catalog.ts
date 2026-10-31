@@ -10,6 +10,7 @@ export type Card = {
   id: number; slug: string; name: string; image: string | null; price: number; compareAtPrice: number | null;
   soldOut: boolean; buyVariantId: number | null; // cheapest in-stock variant, for "Add all to cart"
   rating: { avg: number; count: number } | null; // visible reviews only; null = none yet
+  isNew: boolean; // added in the last 30 days (the NEW badge)
 };
 
 /**
@@ -18,7 +19,7 @@ export type Card = {
  */
 export async function productCards(where?: SQL, opts: { newest?: boolean; limit?: number } = {}): Promise<Card[]> {
   const rows = await db
-    .select({ id: product.id, slug: product.slug, name: product.name, images: product.images, variantId: variant.id, price: variant.price, compareAtPrice: variant.compareAtPrice, stock: variant.stock })
+    .select({ id: product.id, createdAt: product.createdAt, slug: product.slug, name: product.name, images: product.images, variantId: variant.id, price: variant.price, compareAtPrice: variant.compareAtPrice, stock: variant.stock })
     .from(product).innerJoin(variant, eq(variant.productId, product.id))
     .where(and(eq(product.active, true), eq(variant.active, true), where))
     .orderBy(...(opts.newest ? [desc(product.createdAt), desc(product.id), asc(variant.price)] : [asc(product.id), asc(variant.price)]));
@@ -29,6 +30,7 @@ export async function productCards(where?: SQL, opts: { newest?: boolean; limit?
     price: vs[0].price, compareAtPrice: vs[0].compareAtPrice,
     soldOut: vs.every((v) => v.stock === 0), buyVariantId: vs.find((v) => v.stock > 0)?.variantId ?? null,
     rating: rated.get(vs[0].id) ?? null,
+    isNew: Date.now() - vs[0].createdAt.getTime() < 30 * 86_400_000,
   }));
   return opts.limit ? cards.slice(0, opts.limit) : cards;
 }

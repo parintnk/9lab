@@ -4,25 +4,26 @@ import { LangSwitch } from "./lang-switch";
 import type { Social } from "@/lib/content-core";
 import type { NavItem } from "@/lib/content";
 
-// WF "Footer on every page": links the admin edits, IG / LINE, anti-fraud notice (165).
+// Prototype footer: grey block, upper-case links (the admin edits them), round IG / LINE buttons, language switch, ©. Room at the bottom for the floating + button.
 export async function Footer({ links, social }: { links: NavItem[]; social: Social }) {
   const t = await getT();
-  const external = [["Instagram", social.instagram], ["LINE", social.line]].filter(([, url]) => url);
+  const circle = "grid size-[34px] place-items-center rounded-full border border-[#999] text-[9px]";
   return (
-    <footer className="mt-auto border-t border-neutral-200 bg-neutral-50 py-8 text-[13px] text-neutral-600">
-      <div className="mx-auto flex max-w-5xl flex-col gap-5 px-5">
+    <footer className="mt-auto bg-[#f2f2f2] px-5 pt-7 pb-[100px] text-[12px] tracking-[.06em] text-neutral-900">
+      <div className="mx-auto flex max-w-5xl flex-col gap-3">
         {links.length > 0 && (
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-            {links.map((l) => (l.href.startsWith("/") ? <Link key={l.id} href={l.href} className="hover:underline">{l.label}</Link> : <a key={l.id} href={l.href} target="_blank" rel="noopener noreferrer" className="hover:underline">{l.label}</a>))}
+          <nav aria-label="Footer" className="flex flex-col gap-3">
+            {links.map((l) => (l.href.startsWith("/") ? <Link key={l.id} href={l.href} className="uppercase hover:underline">{l.label}</Link> : <a key={l.id} href={l.href} target="_blank" rel="noopener noreferrer" className="uppercase hover:underline">{l.label}</a>))}
           </nav>
         )}
-        {external.length > 0 && (
-          <p className="flex gap-4">
-            {external.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-neutral-900 hover:underline">{name}</a>)}
-          </p>
-        )}
-        <LangSwitch />
-        <p className="text-xs leading-relaxed text-neutral-500">
+        <div className="mt-2 flex items-center justify-between">
+          <div className="flex gap-2.5">
+            {social.instagram && <a href={social.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className={circle}>IG</a>}
+            {social.line && <a href={social.line} target="_blank" rel="noopener noreferrer" aria-label="LINE" className={circle}>LINE</a>}
+          </div>
+          <LangSwitch variant="segmented" />
+        </div>
+        <p className="text-[11px] leading-relaxed tracking-normal text-neutral-500">
           {t("Anti-fraud: 9Lab never asks you to change payment settings or use an ATM. Hotline 165.")}<br />© {new Date().getFullYear()} 9Lab Taiwan
         </p>
       </div>

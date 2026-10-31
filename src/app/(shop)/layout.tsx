@@ -13,6 +13,7 @@ import { dictFor, getLocale, getT } from "@/i18n/server";
 import { AccountMenu } from "./_chrome/account-menu";
 import { AnnouncementBar } from "./_chrome/announcement-bar";
 import { Footer } from "./_chrome/footer";
+import { Fab } from "./_chrome/fab";
 import { MenuDrawer } from "./_chrome/menu-drawer";
 import { CartLink } from "./cart-link";
 import { CartProvider } from "./cart-provider";
@@ -52,6 +53,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
         <div className="flex h-7 items-center justify-center bg-neutral-100 font-mono text-[10px] tracking-[.2em]">{t("SCIENCE IN EVERY DROP")}</div>
         {children}
         <Footer links={chrome.footer} social={social} />
+        <Fab line={social.line} instagram={social.instagram} />
       </CartProvider>
       </I18nProvider>
     </div>
