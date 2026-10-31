@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { taipeiDateTime } from "@/lib/format";
 import { nt } from "@/lib/shop";
 import { PrintButton } from "./print-button";
@@ -16,9 +16,10 @@ export function PackingSlip(p: Props) {
   const line = "flex justify-between gap-6";
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-4">
-        <div className="flex flex-col gap-1"><CardTitle>Packing slip</CardTitle><CardDescription>A printable summary to put in the parcel.</CardDescription></div>
-        <PrintButton target="packing-slip" label="Print slip" />
+      <CardHeader>
+        <CardTitle>Packing slip</CardTitle>
+        <CardDescription>A printable summary to put in the parcel.</CardDescription>
+        <CardAction><PrintButton target="packing-slip" label="Print slip" /></CardAction>
       </CardHeader>
       <CardContent>
         <div id="packing-slip" className="mx-auto flex max-w-2xl flex-col gap-5 rounded-md border bg-white p-6 text-sm text-neutral-900">

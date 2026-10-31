@@ -102,10 +102,6 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
             </Card>
           </div>
 
-          {logisticsOn() && o.shipping === "cvs_711" && (
-            <LogisticsCard number={o.number} paid={!!o.paidAt && o.status !== "cancelled"} created={!!o.logisticsStatus} status={o.logisticsStatus} error={o.logisticsError} lgsNo={o.logisticsNo} printNo={o.logisticsPrintNo} store={o.storeName ? `${o.storeName} #${o.storeId}` : null} />
-          )}
-
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader><CardTitle>Payment</CardTitle></CardHeader>
@@ -134,11 +130,16 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
           </div>
         </div>
 
-        <OrderActions
-          number={o.number} status={o.status} next={nextStatuses(o.status)} cancellable={canCancel(o.status)} refund={o.refundStatus}
-          total={o.total} tradeNo={o.paymentTradeNo} tracking={o.logisticsNo ?? ""} note={o.adminNote ?? ""}
-          ret={o.returnStatus ? { status: o.returnStatus, reason: o.returnReason ?? "", note: o.returnNote ?? "", at: o.returnRequestedAt ? taipeiDateTime(o.returnRequestedAt) : "" } : null}
-        />
+        <div className="flex flex-col gap-4">
+          <OrderActions
+            number={o.number} status={o.status} next={nextStatuses(o.status)} cancellable={canCancel(o.status)} refund={o.refundStatus}
+            total={o.total} tradeNo={o.paymentTradeNo} tracking={o.logisticsNo ?? ""} note={o.adminNote ?? ""}
+            ret={o.returnStatus ? { status: o.returnStatus, reason: o.returnReason ?? "", note: o.returnNote ?? "", at: o.returnRequestedAt ? taipeiDateTime(o.returnRequestedAt) : "" } : null}
+          />
+          {logisticsOn() && o.shipping === "cvs_711" && (
+            <LogisticsCard number={o.number} paid={!!o.paidAt && o.status !== "cancelled"} created={!!o.logisticsStatus} status={o.logisticsStatus} error={o.logisticsError} lgsNo={o.logisticsNo} printNo={o.logisticsPrintNo} store={o.storeName ? `${o.storeName} #${o.storeId}` : null} />
+          )}
+        </div>
       </div>
 
       <PackingSlip
