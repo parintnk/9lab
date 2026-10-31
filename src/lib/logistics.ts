@@ -1,5 +1,8 @@
+import { eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { order } from "@/db/schema";
 import { encrypt, sha, decryptHex, hashOk } from "./newebpay";
-import { parseStoreReturn, storeMapParams } from "./logistics-core";
+import { createShipmentParams, getShipmentNoParams, lgsErrorText, parseShipmentNo, parseStoreReturn, printLabelParams, storeMapParams } from "./logistics-core";
 
 // NewebPay logistics (7-ELEVEN pickup). OFF unless NEWEBPAY_LOGISTICS=1: then the old CVSCOM flow (store picked on the payment page) stays.
 export const logisticsOn = () => process.env.NEWEBPAY_LOGISTICS === "1";
@@ -22,4 +25,60 @@ export function readStoreReturn(form: FormData) {
   const enc = String(form.get("EncryptData") ?? form.get("EncryptData_") ?? ""), hash = String(form.get("HashData") ?? form.get("HashData_") ?? "");
   if (!enc || !hash || !hashOk(enc, hash)) return null;
   try { return parseStoreReturn(decryptHex(enc)); } catch { return null; }
+}
+
+/** POST one logistics API call from the server. Returns the decrypted reply, or the error in words. */
+async function call(api: string, params: Record<string, string | number>): Promise<{ data: Record<string, unknown> } | { error: string }> {
+  const res = await fetch(lgsUrl(api), { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(15_000), body: new URLSearchParams(envelope(params)) });
+  const j = (await res.json()) as { Status?: string; Message?: string; EncryptData?: string; HashData?: string };
+  let data: Record<string, unknown> = {};
+  if (j.EncryptData) {
+    if (j.HashData && !hashOk(j.EncryptData, j.HashData)) return { error: "NewebPay's reply failed the hash check" };
+    const plain = decryptHex(j.EncryptData);
+    try { data = JSON.parse(plain); } catch { data = Object.fromEntries(new URLSearchParams(plain)); }
+  }
+  if (j.Status !== "SUCCESS") return { error: lgsErrorText(String(j.Status ?? "unknown"), j.Message) };
+  return { data };
+}
+
+const fail = async (id: number, error: string) => { await db.update(order).set({ logisticsError: error.slice(0, 300) }).where(eq(order.id, id)).catch(() => {}); return { error }; };
+const notifyUrl = () => `${process.env.BETTER_AUTH_URL}/api/newebpay/logistics`;
+
+/** Create the NewebPay shipment for a paid store-pickup order. Idempotent, never throws: a failure is saved for the admin. */
+export async function createShipment(orderId: number): Promise<{ ok: true } | { error: string }> {
+  if (!logisticsOn()) return { error: "Logistics is not set up" };
+  try {
+    const [o] = await db.select().from(order).where(eq(order.id, orderId));
+    if (!o) return { error: "Order not found" };
+    if (o.shipping !== "cvs_711") return { error: "Only store pickup orders have a shipment" };
+    if (o.logisticsStatus) return { ok: true };
+    if (!o.paidAt || o.status === "cancelled" || o.status === "pending_payment") return { error: "The order is not paid" };
+    if (!o.storeId) return fail(o.id, "No pickup store on this order");
+    const r = await call("createShipment", createShipmentParams({ number: o.number, total: o.total, name: o.recipientName, phone: o.recipientPhone, email: o.email, storeId: o.storeId, notifyUrl: notifyUrl(), itemDesc: `9Lab order ${o.number}`, ...cfg(), timeStamp: Math.floor(Date.now() / 1000) }));
+    if ("error" in r) return fail(o.id, r.error);
+    await db.update(order).set({ logisticsStatus: "Shipment created", logisticsError: null }).where(eq(order.id, o.id));
+    return { ok: true };
+  } catch (e) { return fail(orderId, e instanceof Error ? e.message : "NewebPay request failed"); }
+}
+
+/** For the Print label button: make sure the shipment and its shipping number exist, then return the signed form the browser posts to NewebPay. */
+export async function prepareLabel(orderId: number): Promise<{ action: string; fields: Record<string, string> } | { error: string }> {
+  if (!logisticsOn()) return { error: "Logistics is not set up" };
+  try {
+    const made = await createShipment(orderId); if ("error" in made) return made;
+    const [o] = await db.select().from(order).where(eq(order.id, orderId));
+    if (!o.logisticsNo) {
+      const r = await call("getShipmentNo", getShipmentNoParams([o.number], Math.floor(Date.now() / 1000)));
+      if ("error" in r) return fail(o.id, r.error);
+      const n = parseShipmentNo(r.data); if ("error" in n) return fail(o.id, n.error);
+      await db.update(order).set({ logisticsNo: n.lgsNo, logisticsPrintNo: n.printNo || null, logisticsError: null }).where(eq(order.id, o.id));
+    }
+    return { action: lgsUrl("printLabel"), fields: envelope(printLabelParams([o.number], cfg().lgsType, cfg().shipType, Math.floor(Date.now() / 1000))) };
+  } catch (e) { return fail(orderId, e instanceof Error ? e.message : "NewebPay request failed"); }
+}
+
+/** Paid orders whose shipment failed because the prepaid balance is empty (dashboard alert). */
+export async function prepaidEmptyCount() {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(order).where(sql`${order.logisticsError} like '1114%' and ${order.logisticsStatus} is null and ${order.status} <> 'cancelled'`);
+  return r.n;
 }

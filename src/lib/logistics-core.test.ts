@@ -32,3 +32,36 @@ test("parseStoreReturn reads JSON, nested Result and query-string forms, rejects
 });
 
 test("pickup cap matches the manual", () => assert.equal(CVS_MAX, 20000));
+
+import { createShipmentParams, getShipmentNoParams, lgsErrorText, localMobile, parseShipmentNo, printLabelParams } from "./logistics-core.ts";
+
+test("localMobile: +886 → 10-digit local number", () => {
+  assert.equal(localMobile("+886912345678"), "0912345678");
+  assert.equal(localMobile("0912 345 678"), "0912345678");
+});
+
+test("createShipmentParams: pickup-only (TradeType 3), limits from the manual", () => {
+  const p = createShipmentParams({ number: "9L26103112345", total: 560, name: "N".repeat(30), phone: "+886912345678", email: "a@b.co", storeId: "131386", notifyUrl: "https://x.tw/api/newebpay/logistics", itemDesc: "x".repeat(200), lgsType: "C2C", shipType: "1", timeStamp: 1700000000 });
+  assert.equal(p.TradeType, 3); assert.equal(p.UserTel, "0912345678"); assert.equal(p.Amt, 560); assert.equal(p.StoreID, "131386");
+  assert.equal(p.UserName.length, 20); assert.equal(p.ItemDesc.length, 100); assert.equal(p.LgsType, "C2C"); assert.equal(p.ShipType, "1");
+  assert.equal(p.MerchantOrderNo, "9L26103112345");
+});
+
+test("order-number arrays are JSON and capped (10 shipping numbers, 18 labels)", () => {
+  assert.equal(getShipmentNoParams(["A"], 1).MerchantOrderNo, '["A"]');
+  assert.equal(JSON.parse(getShipmentNoParams(Array.from({ length: 15 }, (_, i) => `O${i}`), 1).MerchantOrderNo).length, 10);
+  assert.equal(JSON.parse(printLabelParams(Array.from({ length: 25 }, (_, i) => `O${i}`), "C2C", "1", 1).MerchantOrderNo).length, 18);
+});
+
+test("error codes are explained; unknown ones keep the raw code", () => {
+  assert.match(lgsErrorText("1114"), /Prepaid balance/);
+  assert.match(lgsErrorText("4103"), /HashKey/);
+  assert.equal(lgsErrorText("9999", "odd"), "9999: odd");
+});
+
+test("parseShipmentNo reads SUCCESS or ERROR entries (array or object)", () => {
+  assert.deepEqual(parseShipmentNo({ SUCCESS: [{ MerchantOrderNo: "A", LgsNo: "C2C123", StorePrintNo: "K99", ErrorCode: "SUCCESS" }], ERROR: [] }), { lgsNo: "C2C123", printNo: "K99" });
+  assert.deepEqual(parseShipmentNo({ SUCCESS: { LgsNo: "L1" } }), { lgsNo: "L1", printNo: "" });
+  assert.match((parseShipmentNo({ SUCCESS: [], ERROR: [{ MerchantOrderNo: "A", ErrorCode: "1116" }] }) as { error: string }).error, /^1116/);
+  assert.match((parseShipmentNo({}) as { error: string }).error, /^1115/);
+});

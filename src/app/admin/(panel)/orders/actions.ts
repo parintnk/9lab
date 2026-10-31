@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
 import { cancelOrder, decideReturn, markRefundDone, moveOrder, receiveReturn, setNote, setTracking, type Result } from "@/lib/order-admin";
 import { issueInvoice } from "@/lib/einvoice";
+import { createShipment, prepareLabel } from "@/lib/logistics";
 import { db } from "@/db";
 import { order } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -65,6 +66,30 @@ export async function issueInvoiceAction(number: unknown): Promise<{ ok: true; n
   if (!o) return { error: "Order not found" };
   const r = await issueInvoice(o.id);
   if ("ok" in r) { revalidatePath("/admin", "layout"); return { ok: true, note: r.number }; }
+  revalidatePath("/admin", "layout");
+  return r;
+}
+
+/** Create the NewebPay shipment (again): e.g. after topping up the prepaid balance. */
+export async function createShipmentAction(number: unknown): Promise<{ ok: true } | { error: string }> {
+  await requireAdmin();
+  const n = Number_.safeParse(number);
+  if (!n.success) return bad;
+  const [o] = await db.select({ id: order.id }).from(order).where(eq(order.number, n.data));
+  if (!o) return { error: "Order not found" };
+  const r = await createShipment(o.id);
+  revalidatePath("/admin", "layout");
+  return r;
+}
+
+/** Signed form for the Print label button (the browser posts it to NewebPay in a new tab). */
+export async function labelFormAction(number: unknown): Promise<{ action: string; fields: Record<string, string> } | { error: string }> {
+  await requireAdmin();
+  const n = Number_.safeParse(number);
+  if (!n.success) return { error: "Invalid request" };
+  const [o] = await db.select({ id: order.id }).from(order).where(eq(order.number, n.data));
+  if (!o) return { error: "Order not found" };
+  const r = await prepareLabel(o.id);
   revalidatePath("/admin", "layout");
   return r;
 }

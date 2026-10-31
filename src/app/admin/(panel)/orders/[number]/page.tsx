@@ -13,6 +13,8 @@ import { canCancel, nextStatuses, ORDER_NUMBER } from "@/lib/order-flow";
 import { nt } from "@/lib/shop";
 import { RefundBadge, ReturnBadge, StatusBadge } from "../../_components/status-badge";
 import { invoiceEnabled } from "@/lib/einvoice";
+import { logisticsOn } from "@/lib/logistics";
+import { LogisticsCard } from "./logistics-card";
 import { InvoiceRetry } from "./invoice-retry";
 import { OrderActions } from "./order-actions";
 
@@ -98,6 +100,10 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
               </CardContent>
             </Card>
           </div>
+
+          {logisticsOn() && o.shipping === "cvs_711" && (
+            <LogisticsCard number={o.number} paid={!!o.paidAt && o.status !== "cancelled"} created={!!o.logisticsStatus} status={o.logisticsStatus} error={o.logisticsError} lgsNo={o.logisticsNo} printNo={o.logisticsPrintNo} store={o.storeName ? `${o.storeName} #${o.storeId}` : null} />
+          )}
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card>

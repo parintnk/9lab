@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireAdmin } from "@/lib/admin-auth";
 import { dashboardData } from "@/lib/admin-stats";
 import { hoursSince, parseRange, pctChange, sumBy } from "@/lib/admin-stats-core";
+import { prepaidEmptyCount } from "@/lib/logistics";
 import { nt } from "@/lib/shop";
 import { CouponChart, MembersChart, MixCharts, PipelineChart, RevenueChart, Sparkline, TopProductsChart } from "./_dashboard/charts";
 import { RangeToggle } from "./_dashboard/range-toggle";
@@ -30,7 +31,7 @@ function NoData({ children = "No data in this period" }: { children?: string }) 
 export default async function DashboardPage({ searchParams }: PageProps<"/admin">) {
   await requireAdmin();
   const days = parseRange((await searchParams).days);
-  const d = await dashboardData(days);
+  const [d, prepaid] = await Promise.all([dashboardData(days), prepaidEmptyCount()]);
 
   const revenue = sumBy(d.current, (r) => r.revenue), prevRevenue = sumBy(d.previous, (r) => r.revenue);
   const orders = sumBy(d.current, (r) => r.orders), prevOrders = sumBy(d.previous, (r) => r.orders);
@@ -56,6 +57,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
             Cancelled orders that were already paid. Send the money back in the NewebPay back office, then mark each one done.{" "}
             <Link href="/admin/orders?status=refund" className="font-medium underline underline-offset-4">Open refunds</Link>
           </AlertDescription>
+        </Alert>
+      )}
+
+      {prepaid > 0 && (
+        <Alert variant="destructive">
+          <AlertTitle>{prepaid} {prepaid === 1 ? "paid order has" : "paid orders have"} no shipment: the logistics prepaid balance is empty</AlertTitle>
+          <AlertDescription>Top up the prepaid balance in NewebPay, then open each order and press &quot;Create shipment&quot;. <Link href="/admin/orders?status=paid" className="font-medium underline underline-offset-4">View paid orders</Link></AlertDescription>
         </Alert>
       )}
 

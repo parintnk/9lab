@@ -103,7 +103,10 @@ export const order = pgTable("order", {
   paymentMethod: text("payment_method"), // chosen: CREDIT | LINEPAY | APPLEPAY | VACC; gateway's PaymentType after paying
   paidAt: timestamp("paid_at"),
   paymentTradeNo: text("payment_trade_no"), // gateway's trade no. (NewebPay TradeNo)
-  logisticsNo: text("logistics_no"), // shipment id from the logistics provider
+  logisticsNo: text("logistics_no"), // shipment id from the logistics provider (NewebPay LgsNo)
+  logisticsStatus: text("logistics_status"), // null until the shipment exists at NewebPay; then the last status text
+  logisticsError: text("logistics_error"), // last failure from the logistics API, for the admin
+  logisticsPrintNo: text("logistics_print_no"), // code to print the label at a 7-ELEVEN kiosk (StorePrintNo)
   adminNote: text("admin_note"), // internal, never shown to the customer
   refundStatus: text("refund_status"), // null | needed | done: refunds are made by hand in NewebPay's back office
   returnStatus: text("return_status"), // null | requested | approved | rejected (then status = returned once the parcel is back)

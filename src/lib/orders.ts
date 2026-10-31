@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { cartItem, order, orderItem, pointsLedger, userCoupon, variant } from "@/db/schema";
 import type { MpgResult } from "./newebpay";
 import { issueInvoice } from "./einvoice";
+import { createShipment } from "./logistics";
 import { toTwMobile } from "./phone";
 import { pointsFor } from "./shop";
 
@@ -51,5 +52,5 @@ export async function markPaid({ Result: r }: MpgResult) {
     if (pts) await tx.insert(pointsLedger).values({ userId: o.userId, delta: pts, reason: `Order ${o.number}`, orderId: o.id });
   });
   // After the money is safely recorded; issueInvoice never throws and skips when off, unpaid or already issued.
-  if (row) await issueInvoice(row.id);
+  if (row) { await issueInvoice(row.id); await createShipment(row.id); } // each skips itself when off, unpaid or already done
 }

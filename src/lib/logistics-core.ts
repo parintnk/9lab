@@ -44,3 +44,39 @@ export function parseStoreReturn(plain: string): Store | null {
   if (typeof name !== "string" || !name) return null;
   return { id: String(id), name, addr: typeof r.StoreAddr === "string" ? r.StoreAddr : "", tel: typeof r.StoreTel === "string" ? r.StoreTel : "" };
 }
+
+/** "+886912345678" → "0912345678" (the logistics API wants the 10-digit local mobile number). */
+export const localMobile = (e164: string) => (e164.startsWith("+886") ? `0${e164.slice(4)}` : e164).replace(/\D/g, "");
+
+/** Encrypted fields of createShipment (NPA-B52). TradeType 3 = pickup only: the shopper already paid online. */
+export function createShipmentParams(o: { number: string; total: number; name: string; phone: string; email: string; storeId: string; notifyUrl: string; itemDesc: string; lgsType: string; shipType: string; timeStamp: number }) {
+  return {
+    MerchantOrderNo: o.number, TradeType: 3, UserName: o.name.slice(0, 20), UserTel: localMobile(o.phone), UserEmail: o.email.slice(0, 50),
+    StoreID: o.storeId, Amt: o.total, NotifyURL: o.notifyUrl, ItemDesc: o.itemDesc.slice(0, 100), LgsType: o.lgsType, ShipType: o.shipType, TimeStamp: o.timeStamp,
+  };
+}
+
+/** getShipmentNo (NPA-B53) and printLabel (NPA-B54) take a JSON array of order numbers (at most 10 / 18 for 7-ELEVEN). */
+export const getShipmentNoParams = (numbers: string[], timeStamp: number) => ({ MerchantOrderNo: JSON.stringify(numbers.slice(0, 10)), TimeStamp: timeStamp });
+export const printLabelParams = (numbers: string[], lgsType: string, shipType: string, timeStamp: number) =>
+  ({ LgsType: lgsType, ShipType: shipType, MerchantOrderNo: JSON.stringify(numbers.slice(0, 18)), TimeStamp: timeStamp });
+
+/** Error codes of the manual (appendix 6.1), in words the team can act on. */
+const ERRORS: Record<string, string> = {
+  "1101": "Creating the shipment failed", "1102": "Merchant not found", "1103": "A shipment with this order number already exists", "1104": "Logistics is not switched on for this carrier",
+  "1105": "The store information is wrong or empty", "1106": "This server's IP is not allowed by NewebPay", "1107": "NewebPay has no payment for this order number", "1108": "NewebPay could not look up the shipment",
+  "1109": "No shipment found", "1110": "NewebPay could not change the shipment", "1111": "The shipment can no longer be changed", "1112": "Changing the shipment failed", "1113": "NewebPay could not look up the status history",
+  "1114": "Prepaid balance too low: top up the logistics prepaid balance in NewebPay, then retry", "1115": "Getting the shipping number failed", "1116": "The shipment already exists",
+  "2100": "Data format error", "2101": "Version error", "2102": "UID_ is empty", "2103": "Pickup with payment is limited to NT$20,000", "2104": "Pickup-only orders are limited to NT$20,000",
+  "2105": "At most 10 shipping numbers at a time", "2106": "Too many labels at once", "4101": "IP restricted", "4103": "HashData_ check failed (wrong HashKey / HashIV?)", "4104": "Cannot decrypt (wrong HashKey / HashIV?)",
+};
+export const lgsErrorText = (code: string, message?: string) => (ERRORS[code] ? `${code}: ${ERRORS[code]}` : `${code}${message ? `: ${message}` : ""}`);
+
+/** getShipmentNo reply → the shipping number and the kiosk print code, or the error. */
+export function parseShipmentNo(r: Record<string, unknown>): { lgsNo: string; printNo: string } | { error: string } {
+  const pick = (v: unknown) => (Array.isArray(v) ? (v[0] as Record<string, unknown> | undefined) : (v as Record<string, unknown> | undefined));
+  const bad = pick(r.ERROR); const good = pick(r.SUCCESS);
+  if (good?.LgsNo) return { lgsNo: String(good.LgsNo), printNo: String(good.StorePrintNo ?? "") };
+  const code = String(bad?.ErrorCode ?? good?.ErrorCode ?? "1115");
+  return { error: lgsErrorText(code) };
+}
