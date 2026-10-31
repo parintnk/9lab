@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronsUpDownIcon, KeyRoundIcon, LayoutDashboardIcon, FileTextIcon, HouseIcon, LogOutIcon, MegaphoneIcon, PackageIcon, StarIcon, TagIcon, SettingsIcon, ShoppingBagIcon, TagsIcon, TicketPercentIcon, type LucideIcon } from "lucide-react";
+import { ChevronsUpDownIcon, KeyRoundIcon, LayoutDashboardIcon, FileTextIcon, HouseIcon, LogOutIcon, MegaphoneIcon, PackageIcon, StarIcon, TagIcon, BellIcon, SettingsIcon, ShoppingBagIcon, TagsIcon, TicketPercentIcon, type LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
@@ -14,7 +14,7 @@ import { logoutAction } from "./actions";
 const NAV: { group: string; items: { href: string; label: string; icon: LucideIcon }[] }[] = [
   { group: "Overview", items: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboardIcon }] },
   { group: "Sales", items: [{ href: "/admin/orders", label: "Orders", icon: ShoppingBagIcon }, { href: "/admin/coupons", label: "Coupons", icon: TicketPercentIcon }, { href: "/admin/addons", label: "Add-on deals", icon: TagIcon }] },
-  { group: "Catalog", items: [{ href: "/admin/products", label: "Products", icon: PackageIcon }, { href: "/admin/categories", label: "Categories", icon: TagsIcon }, { href: "/admin/reviews", label: "Reviews", icon: StarIcon }] },
+  { group: "Catalog", items: [{ href: "/admin/products", label: "Products", icon: PackageIcon }, { href: "/admin/categories", label: "Categories", icon: TagsIcon }, { href: "/admin/reviews", label: "Reviews", icon: StarIcon }, { href: "/admin/notify", label: "Notify me", icon: BellIcon }] },
   { group: "Content", items: [{ href: "/admin/home", label: "Home page", icon: HouseIcon }, { href: "/admin/content", label: "Announcement & menus", icon: MegaphoneIcon }, { href: "/admin/pages", label: "Pages", icon: FileTextIcon }] },
   { group: "Store", items: [{ href: "/admin/settings", label: "Settings", icon: SettingsIcon }] },
 ];

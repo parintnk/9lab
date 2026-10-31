@@ -144,8 +144,8 @@ npm test                      # node --test (unit test *.test.ts)
 ## ก่อนขึ้น production (เช็กลิสต์)
 `npm run build` ผ่านแล้ว (2026-10-31, ทำสำเนาไปบิลด์เพื่อไม่ชน dev server) · Docker/Caddy/backup มีไฟล์ครบ (`docker-compose.yml` profile `prod`, `Caddyfile`, `scripts/backup.sh`)
 - **ต้องให้ 9Lab/ผู้ให้บริการ:** โดเมน + DNS · NewebPay merchant จริง (MerchantID/HashKey/HashIV + ตั้ง NotifyURL/ReturnURL เป็นโดเมนจริง, `NEWEBPAY_GATEWAY` เป็น core.newebpay.com) · ผู้ให้บริการ SMS (prod ตอนนี้ throw) · เนื้อหา Terms/Privacy/About/FAQ/Shipping จริงแล้วเปลี่ยนหน้าเป็น Live · รูปสินค้าจริง · ตัดสินใจ 7-ELEVEN B2C/C2C · ใบกำกับภาษี ezPay · ตรวจคำแปล 繁中
-- **ตั้งค่าเอง:** `.env` (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`, `BETTER_AUTH_URL`, `DOMAIN`) · สร้างแอดมินจริง `npm run admin:create` (รหัสผ่าน dev `dev-admin-password-1` ห้ามใช้บน prod) · ลบข้อมูลทดสอบ (สินค้า "E2E Glow Serum", ออเดอร์/คูปองเดโม `9LDEMO*`) · ตั้ง cron สำรอง `scripts/backup.sh`
-- **ยังไม่ทำ:** อีเมล/SMS แจ้งลูกค้า, วิดีโอแบรนด์ (Mux — ต้องมีบัญชี), dropdown เขต (ต้องใช้รายการ ~370 เขตจากแหล่งทางการ), Notify me ส่งจริง, หน้าแอดมินดูคำขอ Notify me
+- **ตั้งค่าเอง:** `.env` (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`, `BETTER_AUTH_URL`, `DOMAIN`) · สร้างแอดมินจริง `npm run admin:create` (รหัสผ่าน dev `dev-admin-password-1` ห้ามใช้บน prod) · ลบข้อมูลทดสอบ (ออเดอร์/คูปองเดโม `9LDEMO*`) · ตั้ง cron สำรอง `scripts/backup.sh`
+- **ยังไม่ทำ:** อีเมล/SMS แจ้งลูกค้า, วิดีโอแบรนด์ (Mux — ต้องมีบัญชี), dropdown เขต (ต้องใช้รายการ ~370 เขตจากแหล่งทางการ), Notify me ส่งจริง
 
 ## บันทึกรายรอบ
 - **2026-10-30** scaffold, auth OTP, member profile, สินค้า + ตะกร้า, ย้าย ECPay → NewebPay, checkout + notify, ศูนย์สมาชิก (favorites/orders), ตรวจโค้ด NewebPay กับคู่มือทางการ (Version 2.0 → 2.3, ลบ LoginType), แก้บั๊กตะกร้าเกินสต็อก
@@ -187,6 +187,8 @@ npm test                      # node --test (unit test *.test.ts)
 - **2026-10-31 (หลายภาษา รอบ 4: สมาชิก + ออเดอร์ — จบแผน i18n)** แปล Member (header, แท็บ, โปรไฟล์, คูปอง, รายการโปรด, ประวัติการเข้าชม, Back in stock) และ Orders (สถานะ/ขั้นตอน/ยกเลิก/ขอคืน/สถานะคืนเงิน) · ป้ายสถานะ/แท็บ/เพศ/ข้อความ error ของออเดอร์ใน `dynamic.ts` · zh-Hant 342 คีย์ (zh-Hans สร้างอัตโนมัติ) · e2e `i18n4.mjs` 16/0 (ทุกหน้าสมาชิกไม่เหลือ UI อังกฤษในทั้ง 繁中/简中) + cancel 16/selfrev 18/notify 16 ผ่านเหมือนเดิม
   - **ยังเป็นอังกฤษ (ceiling รวมของ i18n):** เนื้อหาจาก DB (ชื่อ/คำอธิบายสินค้า, accordion, หัวข้อบล็อกหน้าแรก, ป๊อปอัป/ประกาศ/เมนู/Pages, Purchase notice, ชื่อคูปอง/คำอธิบาย) · ชื่อรายการในออเดอร์ที่บันทึกไว้ ("(free gift)", "(add-on deal)") · error ที่มีตัวเลขสร้างใน lib · หลังร้านทั้งหมด · ไม่มี URL แยกภาษา · อีเมล/SMS (ยังไม่มี)
   - **ต้องให้เจ้าของภาษา/9Lab ตรวจ:** คำแปล 繁中 ที่ผมเขียนเอง (ทุกคีย์ที่ไม่มีใน `prototype/i18n/zh-Hant.json`) · เพิ่มคำแปลใหม่: แก้ `src/i18n/zh-Hant.json` แล้ว `npm run i18n`
+- **2026-10-31 (แอดมิน: Notify me + เก็บกวาด)** หน้า `/admin/notify` (เมนู Catalog): การ์ดสรุป 3 ใบ (คนที่รอ / สินค้าที่มีคำขอ / กลับมามีของแต่ยังมีคนรอ) + ตารางเรียงตามคนรอมากสุด, ป้าย Sold out / Back in stock, ลิงก์ไปแก้สต็อก · นับคนเท่านั้น (ไม่แสดงตัวตน) · ไม่มี migration · ลบสินค้าทดสอบ "E2E Glow Serum" ออกจาก dev DB → e2e ค้นหากลับมาผ่านครบ (32/0) · e2e `adminnotify.mjs` 8/0 + notify 16 ผ่านเหมือนเดิม
+  - **Ceiling:** ไม่มีรายชื่อ/เบอร์ผู้รอ และส่งข้อความไม่ได้ (รอผู้ให้บริการ SMS/LINE OA) · เช็กลิสต์ production: ไม่ต้องลบ "E2E Glow Serum" แล้ว
 - **กติกา commit:** ผู้ใช้สั่ง (2026-10-31) ให้ commit ทุกครั้งที่ทำงานเสร็จหนึ่งชิ้น — repo อยู่ที่ `website/` (commit แรก = baseline งานทั้งหมดก่อนหน้า)
 
 ## Return flow (คืนสินค้า) ✅
