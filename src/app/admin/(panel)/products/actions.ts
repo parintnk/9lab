@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SKIN_TYPES } from "@/lib/skin-types";
 import { isUploadUrl, MAX_IMAGES, SLUG } from "@/lib/catalog-admin";
 import * as db from "@/lib/catalog-db";
 import type { Res } from "@/lib/catalog-db";
@@ -26,7 +27,7 @@ export async function createProductAction(input: unknown): Promise<Res> {
 
 export async function updateProductAction(id: unknown, input: unknown): Promise<Res> {
   await requireAdmin();
-  const p = parse(z.object({ id: Id, i: z.object({ name: Name, slug: Slug, description: z.string().trim().max(500).transform((s) => s || null), categoryId: CategoryId, active: z.boolean() }) }), { id, i: input });
+  const p = parse(z.object({ id: Id, i: z.object({ name: Name, slug: Slug, description: z.string().trim().max(500).transform((s) => s || null), categoryId: CategoryId, skinTypes: z.array(z.enum(SKIN_TYPES)).max(SKIN_TYPES.length), active: z.boolean() }) }), { id, i: input });
   return p.err ?? done(await db.updateProduct(p.data.id, p.data.i));
 }
 

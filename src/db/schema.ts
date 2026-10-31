@@ -30,6 +30,7 @@ export const product = pgTable("product", {
   description: text("description"),
   images: text("images").array().notNull().default(sql`'{}'::text[]`),
   categoryId: integer("category_id").references(() => category.id),
+  skinTypes: text("skin_types").array().notNull().default(sql`'{}'::text[]`), // values of SKIN_TYPES (lib/skin-types.ts)
   active: boolean("active").default(true).notNull(),
   createdAt: createdAt(),
 });

@@ -1,0 +1,1 @@
+ALTER TABLE "product" ADD COLUMN "skin_types" text[] DEFAULT '{}'::text[] NOT NULL;

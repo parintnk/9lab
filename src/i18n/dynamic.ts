@@ -4,6 +4,8 @@
 export const DYNAMIC = [
   // search sort labels (lib/search-core.ts)
   "Best selling", "Top rated", "Newest", "Price: low to high", "Price: high to low",
+  // skin types (lib/skin-types.ts)
+  "Dry", "Oily", "Combination", "Sensitive", "Acne-prone",
   // review + upload + notify messages (lib/review-core.ts, review-db.ts, upload-image.ts, stock-alert.ts, actions)
   "Upload failed", "Image is too large (max 8 MB)", "Use a JPEG, PNG or WebP image", "That image can't be read", "No file",
   "Sign in required", "Only customers can add photos", "Choose 1 to 5 stars", "Write at least 5 characters", "Keep it under 1000 characters",

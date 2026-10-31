@@ -3,9 +3,10 @@ import { test } from "node:test";
 import { likePattern, parseSearchQuery, sortCards } from "./search-core.ts";
 
 test("parseSearchQuery cleans input", () => {
-  assert.deepEqual(parseSearchQuery({}), { q: "", sort: "best", category: null, min: null, max: null, inStock: false });
-  const r = parseSearchQuery({ q: "  serum ", sort: "price_asc", category: "face", min: "100", max: "x", stock: "1" });
-  assert.deepEqual(r, { q: "serum", sort: "price_asc", category: "face", min: 100, max: null, inStock: true });
+  assert.deepEqual(parseSearchQuery({}), { q: "", sort: "best", category: null, skin: null, min: null, max: null, inStock: false });
+  const r = parseSearchQuery({ q: "  serum ", sort: "price_asc", category: "face", skin: "oily", min: "100", max: "x", stock: "1" });
+  assert.deepEqual(r, { q: "serum", sort: "price_asc", category: "face", skin: "oily", min: 100, max: null, inStock: true });
+  assert.equal(parseSearchQuery({ skin: "bogus" }).skin, null);
   assert.equal(parseSearchQuery({ sort: "top_rated" }).sort, "best");
   assert.equal(parseSearchQuery({ q: "a".repeat(500) }).q.length, 100);
   assert.equal(parseSearchQuery({ q: ["a", "b"], min: "-5" }).q, "a");

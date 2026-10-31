@@ -21,7 +21,7 @@ export async function createProduct(i: { name: string; slug: string; categoryId:
   return ok({ id: p.id });
 }
 
-export async function updateProduct(id: number, i: { name: string; slug: string; description: string | null; categoryId: number | null; active: boolean }): Promise<Res> {
+export async function updateProduct(id: number, i: { name: string; slug: string; description: string | null; categoryId: number | null; skinTypes: string[]; active: boolean }): Promise<Res> {
   return db.transaction(async (tx) => {
     if (await slugTaken(tx, product, i.slug, id)) return { error: "That slug is already used by another product" };
     if (i.active) {

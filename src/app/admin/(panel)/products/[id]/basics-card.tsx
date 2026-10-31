@@ -6,7 +6,9 @@ import { ExternalLinkIcon } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { SKIN_LABEL, SKIN_TYPES, type SkinType } from "@/lib/skin-types";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +16,7 @@ import { CategorySelect, type CategoryOption } from "../../_components/category-
 import { useRun } from "../../_components/use-run";
 import { deleteProductAction, updateProductAction } from "../actions";
 
-type P = { id: number; name: string; slug: string; description: string; categoryId: number | null; active: boolean };
+type P = { id: number; name: string; slug: string; description: string; categoryId: number | null; skinTypes: SkinType[]; active: boolean };
 
 export function BasicsCard({ p, categories, activeOptions, hasOrders }: { p: P; categories: CategoryOption[]; activeOptions: number; hasOrders: boolean }) {
   const router = useRouter();
@@ -32,7 +34,7 @@ export function BasicsCard({ p, categories, activeOptions, hasOrders }: { p: P; 
         {p.active && <Button variant="outline" size="sm" nativeButton={false} className="col-start-2 row-span-2 row-start-1 self-start justify-self-end" render={<Link href={`/products/${p.slug}`} target="_blank" />}><ExternalLinkIcon data-icon="inline-start" />View in shop</Button>}
       </CardHeader>
       <CardContent>
-        <form onSubmit={(e) => { e.preventDefault(); run(() => updateProductAction(p.id, { name: f.name, slug: f.slug, description: f.description, categoryId: f.categoryId, active: f.active }), "Saved", () => router.refresh()); }}>
+        <form onSubmit={(e) => { e.preventDefault(); run(() => updateProductAction(p.id, { name: f.name, slug: f.slug, description: f.description, categoryId: f.categoryId, skinTypes: f.skinTypes, active: f.active }), "Saved", () => router.refresh()); }}>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="name">Name</FieldLabel>
@@ -51,6 +53,18 @@ export function BasicsCard({ p, categories, activeOptions, hasOrders }: { p: P; 
               <FieldLabel htmlFor="category">Category</FieldLabel>
               <CategorySelect id="category" value={f.categoryId} onChange={(v) => set("categoryId", v)} options={categories} />
             </Field>
+            <FieldSet>
+              <FieldLegend variant="label">Skin types</FieldLegend>
+              <FieldDescription>Which skin this product suits. Shoppers can filter by it.</FieldDescription>
+              <div className="flex flex-wrap gap-4">
+                {SKIN_TYPES.map((s) => (
+                  <Field key={s} orientation="horizontal" className="w-auto">
+                    <Checkbox id={`skin-${s}`} checked={f.skinTypes.includes(s)} onCheckedChange={(v) => set("skinTypes", v ? [...f.skinTypes, s] : f.skinTypes.filter((x) => x !== s))} />
+                    <FieldLabel htmlFor={`skin-${s}`}>{SKIN_LABEL[s]}</FieldLabel>
+                  </Field>
+                ))}
+              </div>
+            </FieldSet>
             <Field orientation="horizontal">
               <Switch id="active" checked={f.active} disabled={noOptions && !f.active} onCheckedChange={(v) => set("active", v)} />
               <FieldLabel htmlFor="active">Visible in the shop</FieldLabel>

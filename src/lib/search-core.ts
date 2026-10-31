@@ -1,11 +1,12 @@
 // Search rules: pure (shared by the search page, the suggest route and tests).
+import { parseSkin, type SkinType } from "./skin-types.ts";
 export const SORTS = ["best", "top", "newest", "price_asc", "price_desc"] as const;
 export type Sort = (typeof SORTS)[number];
 export const SORT_LABEL: Record<Sort, string> = { best: "Best selling", top: "Top rated", newest: "Newest", price_asc: "Price: low to high", price_desc: "Price: high to low" };
 export const Q_MAX = 100;
 export const SUGGEST_MIN = 2;
 
-export type SearchQuery = { q: string; sort: Sort; category: string | null; min: number | null; max: number | null; inStock: boolean };
+export type SearchQuery = { q: string; sort: Sort; category: string | null; skin: SkinType | null; min: number | null; max: number | null; inStock: boolean };
 
 const one = (v: unknown) => (Array.isArray(v) ? v[0] : v);
 const money = (v: unknown) => {
@@ -18,7 +19,7 @@ export function parseSearchQuery(sp: Record<string, unknown>): SearchQuery {
   const q = typeof one(sp.q) === "string" ? (one(sp.q) as string).trim().slice(0, Q_MAX) : "";
   const sort = SORTS.find((s) => s === one(sp.sort)) ?? "best";
   const category = typeof one(sp.category) === "string" && one(sp.category) ? (one(sp.category) as string).slice(0, 80) : null;
-  return { q, sort, category, min: money(sp.min), max: money(sp.max), inStock: one(sp.stock) === "1" };
+  return { q, sort, category, skin: parseSkin(sp.skin), min: money(sp.min), max: money(sp.max), inStock: one(sp.stock) === "1" };
 }
 
 /** `%q%` for ILIKE with the user's own `%`, `_` and `\` taken literally. */

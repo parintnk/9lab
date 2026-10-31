@@ -25,7 +25,7 @@ export async function ListView({ basePath, title, crumbs, uppercaseTitle, cards,
       ) : (
         <section className="mt-10 text-center">
           <p className="font-medium">{sq.q ? t("No results for “{q}”", { q: sq.q }) : t("No results")}</p>
-          <p className="mt-1 text-sm text-neutral-500">{sq.category || sq.min !== null || sq.max !== null || sq.inStock ? t("Check the spelling, try a shorter word, or clear the filters.") : t("Check the spelling, try a shorter word.")}</p>
+          <p className="mt-1 text-sm text-neutral-500">{sq.category || sq.skin || sq.min !== null || sq.max !== null || sq.inStock ? t("Check the spelling, try a shorter word, or clear the filters.") : t("Check the spelling, try a shorter word.")}</p>
           {popular && popular.length > 0 && (
             <ul className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
               {popular.map((p) => <li key={p}><Link href={`/search?q=${encodeURIComponent(p)}`} className="rounded-full border border-neutral-300 px-3 py-1.5">{p}</Link></li>)}

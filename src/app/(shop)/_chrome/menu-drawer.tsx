@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/client";
+import { SKIN_LABEL, SKIN_TYPES } from "@/lib/skin-types";
 import { LangSwitch } from "./lang-switch";
 import { ChevronLeft, ChevronRight, CloseIcon, MenuIcon, UserIcon } from "./icons";
 
@@ -12,7 +13,8 @@ export function MenuDrawer({ cats, signedIn }: { cats: DrawerCat[]; signedIn: bo
   const t = useT();
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState<DrawerCat[]>([]); // the parents we've stepped into
-  const close = () => { setOpen(false); setPath([]); };
+  const [skinOpen, setSkinOpen] = useState(false); // the "Skin type" list (not a category)
+  const close = () => { setOpen(false); setPath([]); setSkinOpen(false); };
 
   useEffect(() => {
     if (!open) return;
@@ -36,13 +38,18 @@ export function MenuDrawer({ cats, signedIn }: { cats: DrawerCat[]; signedIn: bo
             <div className="flex h-14 flex-none items-center border-b border-neutral-100 px-3">
               <button type="button" aria-label={t("Close menu")} onClick={close} className="grid size-10 place-items-center"><CloseIcon /></button>
             </div>
-            {here && (
+            {skinOpen && (
+              <button type="button" onClick={() => setSkinOpen(false)} className="flex h-11 items-center gap-2 bg-neutral-100 px-5 font-mono text-xs tracking-wider uppercase"><ChevronLeft />{t("Skin type")}</button>
+            )}
+            {here && !skinOpen && (
               <button type="button" onClick={() => setPath((p) => p.slice(0, -1))} className="flex h-11 items-center gap-2 bg-neutral-100 px-5 font-mono text-xs tracking-wider uppercase"><ChevronLeft />{here.name}</button>
             )}
             <ul className="flex-1 overflow-y-auto">
-              {here && <li><Link href={`/products?category=${here.slug}`} onClick={close} className={`${row} border-b border-neutral-100 font-semibold`}>{t("All {name}", { name: here.name })}</Link></li>}
-              {!here && <li><Link href="/products" onClick={close} className={`${row} border-b border-neutral-100 font-semibold`}>{t("Shop all")}</Link></li>}
-              {rows.map((c) => (
+              {skinOpen && SKIN_TYPES.map((s) => <li key={s} className="border-b border-neutral-100"><Link href={`/products?skin=${s}`} onClick={close} className={row}>{t(SKIN_LABEL[s])}</Link></li>)}
+              {!skinOpen && here && <li><Link href={`/products?category=${here.slug}`} onClick={close} className={`${row} border-b border-neutral-100 font-semibold`}>{t("All {name}", { name: here.name })}</Link></li>}
+              {!skinOpen && !here && <li><Link href="/products" onClick={close} className={`${row} border-b border-neutral-100 font-semibold`}>{t("Shop all")}</Link></li>}
+              {!skinOpen && !here && <li className="border-b border-neutral-100"><button type="button" onClick={() => setSkinOpen(true)} className={row}>{t("Skin type")}<ChevronRight /></button></li>}
+              {!skinOpen && rows.map((c) => (
                 <li key={c.id} className="border-b border-neutral-100">
                   {hasKids(c)
                     ? <button type="button" onClick={() => setPath((p) => [...p, c])} className={row}>{c.name}<ChevronRight /></button>

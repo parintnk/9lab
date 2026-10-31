@@ -60,6 +60,7 @@ export async function searchCards(sq: SearchQuery): Promise<Card[]> {
     const c = cats.find((x) => x.slug === sq.category);
     where = and(where, c ? inArray(product.categoryId, [c.id, ...descendantIds(cats, c.id)]) : sql`false`);
   }
+  if (sq.skin) where = and(where, sql`${product.skinTypes} @> ARRAY[${sq.skin}]::text[]`);
   const cards = (await productCards(where)).filter((c) =>
     (sq.min === null || c.price >= sq.min) && (sq.max === null || c.price <= sq.max) && (!sq.inStock || !c.soldOut));
   return sortCards(cards, sq.sort, sq.sort === "best" ? await soldByProduct() : new Map(), sq.sort === "top" ? await ratingsFor(cards.map((c) => c.id)) : undefined);

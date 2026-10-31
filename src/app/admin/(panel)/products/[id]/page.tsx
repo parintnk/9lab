@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { category, orderItem, product, productSection, variant } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin-auth";
 import { categoryTree } from "@/lib/catalog-admin";
+import type { SkinType } from "@/lib/skin-types";
 import { BasicsCard } from "./basics-card";
 import { ImagesCard } from "./images-card";
 import { SectionsCard } from "./sections-card";
@@ -35,7 +36,7 @@ export default async function ProductEditPage({ params }: PageProps<"/admin/prod
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="">
       <BasicsCard
-        p={{ id: p.id, name: p.name, slug: p.slug, description: p.description ?? "", categoryId: p.categoryId, active: p.active }}
+        p={{ id: p.id, name: p.name, slug: p.slug, description: p.description ?? "", categoryId: p.categoryId, skinTypes: p.skinTypes as SkinType[], active: p.active }}
         categories={categoryTree(cats).map((c) => ({ id: c.id, name: c.name, depth: c.depth }))}
         activeOptions={variants.filter((v) => v.active).length} hasOrders={variants.some((v) => ordered.has(v.id))}
       />
