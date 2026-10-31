@@ -92,6 +92,9 @@ ok(sql(`select default_store_id||'|'||default_store_name||'|'||default_store_add
 ok((await p.textContent("main")).includes("示範高雄中正門市 #420987"), "profile shows the new default store");
 ok(!(await p.context().cookies()).some((c) => c.name === "9lab_store"), "store cookie cleared after saving the default");
 ok(sql(`select coalesce(street,'')||'|'||coalesce(first_name,'') from "user" where phone_number='+886987654321'`) !== "Kept Road 99|Keepme", "the kept edits were not saved on their own (still unsaved)");
+// the auth library's update-user endpoint must not be able to forge a default store (placeOrder trusts it)
+const forged = await p.request.post(`${B}/api/auth/update-user`, { data: { defaultStoreId: "999999", defaultStoreName: "FORGED", defaultStoreAddr: "Nowhere 1" }, headers: { origin: B } });
+ok(forged.status() >= 400 && sql(`select coalesce(default_store_name,'') from "user" where phone_number='+886987654321'`) !== "FORGED", "update-user cannot forge the default store: " + forged.status());
 // the default-store route needs a signed-in member and a signed cookie
 const anon = await fetch(`${B}/api/member/default-store`, { redirect: "manual" });
 ok(anon.status >= 300 && anon.status < 400 && (anon.headers.get("location") ?? "").includes("/login"), "signed-out visitor is sent to login");

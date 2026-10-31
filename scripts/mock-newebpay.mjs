@@ -172,7 +172,8 @@ export function createMock({ port = 3198, shopUrl = process.env.SHOP_URL ?? "htt
       } catch (e) { note(`error: ${e.message}`); res.statusCode = 500; res.end(String(e.message)); }
     });
   });
-  return { server, state, pushStatus, pay, listen: () => new Promise((r) => server.listen(port, r)), close: () => new Promise((r) => server.close(r)) };
+  // listen on this machine only: the sandbox can push statuses into the shop
+  return { server, state, pushStatus, pay, listen: () => new Promise((r) => server.listen(port, "127.0.0.1", r)), close: () => new Promise((r) => server.close(r)) };
 }
 
 // CLI

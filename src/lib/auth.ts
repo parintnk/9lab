@@ -37,9 +37,11 @@ export const auth = betterAuth({
       city: { type: "string", required: false },
       district: { type: "string", required: false },
       street: { type: "string", required: false },
-      defaultStoreId: { type: "string", required: false }, // 7-ELEVEN store id from the store picker
-      defaultStoreName: { type: "string", required: false },
-      defaultStoreAddr: { type: "string", required: false },
+      // input: false = the auth library's own update-user endpoint refuses them. They are written only by server code after the signed
+      // store cookie is verified (checkout, /api/member/default-store), and placeOrder trusts them: a member must not be able to forge a store.
+      defaultStoreId: { type: "string", required: false, input: false }, // 7-ELEVEN store id from the store picker
+      defaultStoreName: { type: "string", required: false, input: false },
+      defaultStoreAddr: { type: "string", required: false, input: false },
       newsOptIn: { type: "boolean", required: false, defaultValue: false },
       termsAcceptedAt: { type: "date", required: false },
       tier: { type: "string", required: false, defaultValue: "member", input: false },

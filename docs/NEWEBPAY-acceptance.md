@@ -20,7 +20,7 @@ Everything built so far (store picker, shipment, label, status push, e-invoice) 
 | 7 | Cancel nothing; try an empty prepaid balance | Shipment fails with the 1114 message; after topping up, *Create shipment* works | ☐ |
 
 ## Send back
-The folder `newebpay-record/` (files `logistics.jsonl`, `invoice.jsonl`): every request we sent and every decrypted reply, with no keys in them. Compare each reply with what the sandbox returns (`scripts/mock-newebpay.mjs`); where they differ, fix the parser in `src/lib/logistics-core.ts` / `einvoice.ts` **and** the sandbox together, then rerun `npm test` and `e2e/sandbox.mjs`.
+The folder `newebpay-record/` (files `logistics.jsonl`, `invoice.jsonl`): every request we sent and every decrypted reply, with no keys in them. **They do contain personal data** (names, phones, emails, store, invoice details): place the test orders with made-up details, and delete the folder after the comparison. Compare each reply with what the sandbox returns (`scripts/mock-newebpay.mjs`); where they differ, fix the parser in `src/lib/logistics-core.ts` / `einvoice.ts` **and** the sandbox together, then rerun `npm test` and `e2e/sandbox.mjs`.
 
 ## Decisions this settles
 * Which URL the customer's **View invoice** link should use (ezPay's own invoice page, or none): set `EZPAY_INVOICE_VIEW_URL` or leave it unset.
