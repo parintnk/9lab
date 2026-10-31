@@ -176,6 +176,8 @@ npm test                      # node --test (unit test *.test.ts)
   - **ถัดไป:** รอบ 2 แคตตาล็อก → 3 ตะกร้า/checkout → 4 สมาชิก/ออเดอร์ (แผนอยู่ใน plan file)
 - **2026-10-31 (หลายภาษา รอบ 2: แคตตาล็อก)** แปลหน้า list/ค้นหา/ตัวกรอง/Sort, PDP (buy-box, mini cart, แกลเลอรี, Notify me, รีวิวทั้งหมด), ProductCard (เป็น client component ใช้ `useT`), บล็อกหน้าแรก (View all, slides), popup ต้อนรับ, หัวใจ · `src/i18n/dynamic.ts` = รายการข้อความที่โค้ดสร้างเองโดยไม่มี `t("…")` ติดกัน (ป้าย Sort ใน lib, ข้อความ error จาก server) — client แปลตอนแสดงด้วย `t(message)` · zh-Hant 141 คีย์ · e2e `i18n2.mjs` 19/0 + reviews 45/notify 16/selfrev 18 ผ่านเหมือนเดิม
   - **ไม่แปล (ceiling):** ชื่อ/คำอธิบายสินค้า, หัวข้อ accordion (Highlights/Details/Ingredients), หัวข้อบล็อกหน้าแรก, ข้อความป๊อปอัป/ประกาศ/เมนู/หน้า Pages — เป็นเนื้อหาจาก DB ภาษาเดียว
+- **2026-10-31 (หลายภาษา รอบ 3: ตะกร้า + checkout + order complete)** แปลตะกร้า (รวมกล่องคูปอง, แถบ Add-on deals), checkout ทั้งฟอร์ม, หน้าสำเร็จคำสั่งซื้อ · ข้อความยินยอมเงื่อนไข split ด้วย placeholder `{terms}`/`{privacy}` เพื่อคงลิงก์ · ป้ายใน lib (SHIPPING/ชำระเงิน/e-invoice) และข้อความ error ของคูปอง/checkout เพิ่มใน `dynamic.ts` · zh-Hant 249 คีย์ · e2e `i18n3.mjs` 12/0 + cart/checkout/addon 28/cancel 16 ผ่านเหมือนเดิม
+  - **ยังเป็นอังกฤษ (ceiling):** ข้อความ error ที่มีตัวเลขสร้างใน lib (เช่น "Spend NT$X or more…", "Prices changed… total is now …"), Purchase notice (ตั้งค่าโดยแอดมิน)
 - **กติกา commit:** ผู้ใช้สั่ง (2026-10-31) ให้ commit ทุกครั้งที่ทำงานเสร็จหนึ่งชิ้น — repo อยู่ที่ `website/` (commit แรก = baseline งานทั้งหมดก่อนหน้า)
 
 ## Return flow (คืนสินค้า) ✅

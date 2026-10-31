@@ -9,4 +9,13 @@ export const DYNAMIC = [
   "Sign in required", "Only customers can add photos", "Choose 1 to 5 stars", "Write at least 5 characters", "Keep it under 1000 characters",
   "Up to 4 photos", "Invalid photo", "Product not found", "You've already reviewed this product", "Only customers who bought this can review it",
   "Review not found", "Invalid request", "This product is in stock", "Customer",
+  // shipping / invoice / payment labels (lib/shop.ts, checkout-form, order page)
+  "7-ELEVEN store pickup", "Home delivery", "Member carrier", "Mobile barcode", "Company Tax ID", "Donate",
+  "Credit card", "LINE Pay", "Apple Pay", "ATM transfer · pay within 24 hrs", "ATM transfer",
+  // coupon + checkout messages (lib/coupons.ts, member/coupons/actions.ts, checkout/actions.ts)
+  "Enter a coupon code", "Invalid coupon", "Sign in first", "Sign in to use a coupon", "This code isn't valid or has expired",
+  "This coupon can't be claimed any more", "This coupon can't be used", "This coupon has expired", "This coupon isn't in your wallet or was already used",
+  "You've already used this coupon", "The free gift is out of stock", "That coupon isn't available. Remove it and try again.", "That coupon was just used. Remove it and try again.",
+  "Please accept the terms", "Please check the highlighted fields", "Your cart is empty", "Order total must be above NT$0",
+  "Some items sold out or changed. We've updated your cart — please check the total and try again.",
 ] as const;
