@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>9Lab e-invoice and tax reporting / 電子發票與申報</title>
+<style>
+@page{size:A4;margin:18mm 16mm}*{box-sizing:border-box}
+body{font-family:"Noto Sans CJK TC","Noto Sans TC",sans-serif;font-size:10.3pt;line-height:1.65;color:#111}
+h1{font-size:21pt;margin:0 0 4px}h2{font-size:13.5pt;margin:20px 0 6px;padding-bottom:4px;border-bottom:2px solid #111;break-after:avoid}
+h3{font-size:11.3pt;margin:12px 0 3px;break-after:avoid}.sub{color:#555;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:9.4pt}th,td{border:1px solid #bbb;padding:5px 7px;vertical-align:top;text-align:left}th{background:#eee}tr{break-inside:avoid}
+.box{border:1px dashed #666;padding:8px 10px;margin:8px 0;background:#fafafa;break-inside:avoid}
+.flow{display:flex;gap:4px;margin:8px 0}.flow div{flex:1;border:1px solid #111;padding:5px;font-size:8.8pt;text-align:center;border-radius:4px}.flow span{align-self:center}
+.pb{break-before:page}ul,ol{margin:4px 0 8px;padding-left:22px}
+</style></head><body>
+
+<h1>E-invoices, invoice types and tax reporting</h1>
+<div class="sub">9Lab website · for 9Lab and its accountant · English first, 繁體中文 follows after the English · 2026-10-31</div>
+
+<h2>1. The short answer</h2>
+<ul>
+<li><b>ezPay is not a stranger.</b> ezPay e-invoice is the invoicing service of the <b>same group as NewebPay</b>, the payment service 9Lab already uses (NewebPay was formerly called Pay2go; the invoice service's technical hosts still say <i>pay2go.com</i>). Payment and invoice are two services of one provider family, so the shop's money and the shop's invoices come from one place.</li>
+<li><b>They are still two accounts.</b> The invoice service needs its own merchant account, track-number range and keys (Hash Key / IV). Opening a NewebPay payment account does not open it automatically.</li>
+<li><b>The shop is not locked to ezPay.</b> The order system only knows one step: "this order is paid, issue its invoice". Everything specific to ezPay (field names, encryption, the reply check) sits in two small files. The order, the buyer's invoice choice and the invoice number are stored in the shop's own database. Changing provider later means rewriting that one adapter, not the shop.</li>
+<li><b>Tax reporting:</b> the shop does <b>not</b> file 9Lab's business tax return. What is automatic is the <b>invoice upload to the Ministry of Finance</b>, done by ezPay every night. The periodic business-tax filing stays with 9Lab's accountant, who can use the invoice records as the source.</li>
+</ul>
+
+<h2>2. How an invoice is issued (automatic)</h2>
+<div class="flow"><div>Shopper picks invoice type at checkout</div><span>→</span><div>NewebPay confirms payment</div><span>→</span><div>Shop builds the invoice from the order</div><span>→</span><div>Sent to ezPay (encrypted)</div><span>→</span><div>Number stored on the order</div><span>→</span><div>ezPay reports to the tax office</div></div>
+<ol>
+<li>The invoice is created only after the order is <b>Paid</b>, and only from the order stored on our server, never from what the browser sends.</li>
+<li>Lines are the goods (a coupon is spread over them) plus one shipping line. The lines always add up to exactly what the shopper paid. Prices are tax-included; the 5 % tax is shown inside.</li>
+<li>ezPay answers with the invoice number. The shop verifies a check code to be sure the reply really came from ezPay, then saves the number on the order (shown in the admin).</li>
+<li>If ezPay refuses (for example a wrong tax ID), the reason is saved, the order stays Paid, and an admin presses <b>Issue invoice</b> to retry. A payment is never blocked by an invoice problem.</li>
+</ol>
+
+<h2>3. The invoice types (what the shopper chooses at checkout)</h2>
+<table><tr><th>Type</th><th>What the shopper enters</th><th>What happens</th><th>Checks done by the shop</th></tr>
+<tr><td>Member carrier (會員載具)</td><td>Nothing</td><td>Invoice is kept in the shopper's e-invoice account; no paper</td><td>–</td></tr>
+<tr><td>Mobile barcode (手機條碼)</td><td>Barcode like /AB12+-.</td><td>Invoice goes to the shopper's phone carrier</td><td>"/" + 7 characters from 0-9, A-Z, + - .</td></tr>
+<tr><td>Company invoice (統一編號, B2B)</td><td>8-digit tax ID and company name</td><td>Invoice with the buyer's tax ID so the company can claim it</td><td>8 digits; lines rounded before tax, so the total can differ from the amount paid by NT$1 (accountant question below)</td></tr>
+<tr><td>Donate (捐贈)</td><td>Love code of a charity</td><td>Invoice is donated</td><td>3–7 digits</td></tr>
+<tr><td>Paper</td><td>Nothing extra</td><td>Printed invoice is requested</td><td>–</td></tr></table>
+
+<h2>4. Cancelled and returned orders</h2>
+<table><tr><th style="width:110px">Situation</th><th>Rule</th><th>Status in the shop</th></tr>
+<tr><td>Invoice voided</td><td>Allowed only until the <b>14th of the odd month</b> for the previous two months (for example before 14 July for invoices of 1 May – 30 June)</td><td>Not automated: the team does it in ezPay</td></tr>
+<tr><td>Credit note (折讓)</td><td>Used after that deadline</td><td>Not automated: the team does it in ezPay</td></tr></table>
+<p>Automating both is possible once 9Lab's accountant has decided who does it and when (question Q3).</p>
+
+<h2>5. What is automatic and what is not</h2>
+<table><tr><th>Task</th><th>Who</th></tr>
+<tr><td>Issue the invoice after payment</td><td>Automatic (shop → ezPay). <i>Built and tested; switched off until the ezPay account exists.</i></td></tr>
+<tr><td>Upload each invoice to the Ministry of Finance</td><td>Automatic, by ezPay every night (the previous day's invoices, status refreshed in the morning)</td></tr>
+<tr><td>Retry when ezPay refused</td><td>One click by an admin</td></tr>
+<tr><td>Void or credit note</td><td>A person in ezPay</td></tr>
+<tr><td>Business-tax return (e.g. the periodic VAT filing) and income tax</td><td><b>9Lab's accountant</b>; the shop does not file anything</td></tr></table>
+
+<h2>6. What we need from 9Lab</h2>
+<ul><li>An <b>ezPay e-invoice account</b>: company tax ID, invoice track-number range, Hash Key / IV, and a test account for the first trial.</li>
+<li>Answers from the accountant: (Q1) tax split when coupons and shipping are involved; (Q2) rounding of company invoices; (Q3) void vs credit note and who does it; (Q7) whether card last-4 digits belong in the invoice remark.</li>
+<li>One round trip on the test account (checklist in <code>docs/NEWEBPAY-acceptance.md</code>) before going live. Until then, all formats come from ezPay's manual only.</li></ul>
+
+<h2 class="pb">電子發票、發票種類與稅務申報（繁體中文）</h2>
+<div class="sub">9Lab 網站｜給 9Lab 團隊與會計師｜2026-10-31</div>
+
+<h3>1. 重點</h3>
+<ul>
+<li><b>ezPay 不是外部陌生廠商。</b>ezPay 電子發票是 9Lab <b>已在使用的藍新金流（NewebPay）同集團</b>的發票服務（藍新舊名 Pay2go，發票服務的技術網址仍是 pay2go.com）。收款與開發票同屬一個服務體系。</li>
+<li><b>但仍是兩個帳號。</b>電子發票需要另外申請商店帳號、發票字軌與金鑰（Hash Key / IV），開通藍新金流不會自動開通。</li>
+<li><b>網站並未被綁死在 ezPay。</b>訂單系統只認得一件事：「這筆訂單已付款，請開發票」。ezPay 專屬的部分（欄位格式、加密、回覆驗證）只放在兩個小檔案裡；訂單、顧客的發票選擇與發票號碼都存在網站自己的資料庫。日後若要換服務商，只需改寫這個轉接層，不必重做網站。</li>
+<li><b>稅務申報：</b>網站<b>不會</b>代 9Lab 申報營業稅。自動化的部分是 <b>ezPay 每晚將發票上傳財政部</b>；定期營業稅申報仍由 9Lab 的會計師辦理，可用發票紀錄作為依據。</li>
+</ul>
+
+<h3>2. 發票如何自動開立</h3>
+<div class="flow"><div>顧客結帳時選擇發票類型</div><span>→</span><div>藍新確認付款</div><span>→</span><div>系統依訂單組出發票</div><span>→</span><div>加密送交 ezPay</div><span>→</span><div>發票號碼存回訂單</div><span>→</span><div>ezPay 上傳財政部</div></div>
+<ol><li>訂單<b>已付款</b>後才開立，且只依據伺服器上的訂單資料，不採用瀏覽器傳來的內容。</li>
+<li>明細為商品（優惠券按比例分攤）加一行運費，合計必定等於顧客實付金額；售價含稅，5% 營業稅內含。</li>
+<li>ezPay 回覆發票號碼；系統以檢查碼確認回覆確實來自 ezPay，再把號碼存入訂單（後台可見）。</li>
+<li>若 ezPay 拒絕（例如統編錯誤），原因會被記錄，訂單仍為已付款，管理員按「開立發票」即可重試。<b>發票問題不會擋住付款。</b></li></ol>
+
+<h3>3. 發票類型（顧客於結帳時選擇）</h3>
+<table><tr><th>類型</th><th>顧客填寫</th><th>結果</th><th>系統檢查</th></tr>
+<tr><td>會員載具</td><td>無</td><td>發票存於顧客的電子發票帳戶，不印紙本</td><td>–</td></tr>
+<tr><td>手機條碼</td><td>如 /AB12+-.</td><td>發票歸入顧客手機載具</td><td>「/」開頭加 7 碼（0-9、A-Z、+ - .）</td></tr>
+<tr><td>公司發票（統一編號）</td><td>8 碼統編與公司名稱</td><td>開立含買受人統編的發票，供公司報帳</td><td>8 位數字；明細先四捨五入再計稅，總額可能與實付差 NT$1（見會計師問題 Q2）</td></tr>
+<tr><td>捐贈</td><td>愛心碼</td><td>發票捐贈給公益團體</td><td>3–7 位數字</td></tr>
+<tr><td>紙本</td><td>無</td><td>索取紙本發票</td><td>–</td></tr></table>
+
+<h3>4. 取消與退貨訂單</h3>
+<table><tr><th style="width:90px">情況</th><th>規則</th><th>目前狀態</th></tr>
+<tr><td>作廢發票</td><td>僅限<b>單月 14 日前</b>作廢前兩個月的發票（例：7/14 前可作廢 5/1–6/30 的發票）</td><td>尚未自動化，由團隊至 ezPay 操作</td></tr>
+<tr><td>開立折讓</td><td>超過上述期限後使用</td><td>尚未自動化，由團隊至 ezPay 操作</td></tr></table>
+<p>待會計師決定由誰、何時處理（Q3）後，兩者都可以自動化。</p>
+
+<h3>5. 哪些自動、哪些不是</h3>
+<table><tr><th>工作</th><th>由誰負責</th></tr>
+<tr><td>付款後開立發票</td><td>自動（網站 → ezPay）。<i>已開發並測試，待 ezPay 帳號開通後啟用。</i></td></tr>
+<tr><td>將每張發票上傳財政部</td><td>自動，由 ezPay 每晚處理（前一日發票，早上更新狀態）</td></tr>
+<tr><td>ezPay 拒絕後重試</td><td>管理員按一下</td></tr>
+<tr><td>作廢或折讓</td><td>人員在 ezPay 操作</td></tr>
+<tr><td>營業稅申報、所得稅</td><td><b>9Lab 會計師</b>；網站不代為申報</td></tr></table>
+
+<h3>6. 需要 9Lab 提供</h3>
+<ul><li><b>ezPay 電子發票帳號</b>：公司統一編號、發票字軌區間、Hash Key / IV，以及一組測試帳號。</li>
+<li>會計師的答覆：（Q1）含優惠券與運費時的稅額分攤；（Q2）公司發票的四捨五入；（Q3）作廢或折讓、由誰處理；（Q7）信用卡末四碼是否列於發票備註。</li>
+<li>上線前在測試帳號完整跑一次（清單見 <code>docs/NEWEBPAY-acceptance.md</code>）。在此之前，所有格式僅依據 ezPay 手冊。</li></ul>
+</body></html>
