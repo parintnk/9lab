@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>9Lab 網站：付款與金流說明</title>
+<style>
+@page{size:A4;margin:18mm 16mm}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans CJK TC","Noto Sans TC",sans-serif;font-size:10.5pt;line-height:1.7;color:#111}
+h1{font-size:22pt;margin:0 0 4px}h2{font-size:14pt;margin:22px 0 6px;padding-bottom:4px;border-bottom:2px solid #111;break-after:avoid}
+h3{font-size:11.5pt;margin:14px 0 4px;break-after:avoid}
+.sub{color:#555;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:9.6pt}
+th,td{border:1px solid #bbb;padding:5px 7px;vertical-align:top;text-align:left}th{background:#eee}
+tr{break-inside:avoid}
+.tag{display:inline-block;border:1px solid #111;border-radius:10px;padding:0 7px;font-size:8.5pt;white-space:nowrap}
+.must{background:#111;color:#fff}
+.box{border:1px dashed #666;padding:8px 10px;margin:8px 0;background:#fafafa;break-inside:avoid}
+ol,ul{margin:4px 0 8px;padding-left:22px}
+.flow{display:flex;gap:4px;align-items:stretch;margin:8px 0}.flow div{flex:1;border:1px solid #111;padding:5px;font-size:9pt;text-align:center;border-radius:4px}.flow span{align-self:center}
+</style></head><body>
+<h1>9Lab 官方網站：付款與金流說明</h1>
+<div class="sub">給 9Lab 團隊與會計｜說明「請 9Lab 準備什麼」與「錢在系統裡怎麼流動」｜版本日期 2026-10-31</div>
+
+<h2>一、重點摘要</h2>
+<ul>
+<li>顧客在藍新金流（NewebPay）頁面付款，<b>信用卡號只會輸入在藍新頁面，不會經過 9Lab 網站</b>。</li>
+<li>訂單只有在藍新「主動通知」我們的伺服器後才會變成「已付款」，顧客自己回到網站<b>不算</b>付款證明。</li>
+<li>款項先進入 9Lab 的<b>藍新帳戶</b>，再由 9Lab 自行提領到銀行。</li>
+<li>電子發票使用藍新集團的 <b>ezPay 電子發票</b>；超商物流使用藍新物流 API（預設 C2C）。這兩項功能已開發並測試完成，但<b>在 9Lab 開通帳號前為關閉狀態</b>。</li>
+<li>退款目前由人員在藍新後台操作，系統負責還原庫存、點數、優惠券並標記「需退款」。</li>
+</ul>
+
+<h2>二、請 9Lab 提供／完成的事項</h2>
+<p>「影響上線」＝沒有此項目，網站無法收真實訂單。</p>
+<h3>A. 帳號與開通</h3>
+<table><tr><th>#</th><th>項目</th><th>用途</th><th>影響上線</th></tr>
+<tr><td>A1</td><td><b>藍新金流正式商店</b>：商店代號（MerchantID）、HashKey、HashIV。取得後我們會把通知網址與返回網址設為正式網域。</td><td>真實收款</td><td><span class="tag must">是</span></td></tr>
+<tr><td>A2</td><td><b>藍新測試商店並開啟物流功能</b>（商店資料設定 → 物流設定：服務類型、退貨門市），並用「模擬存入」放入測試預付金額。</td><td>以真實環境完整驗證：選門市、建立托運單、列印標籤、狀態回傳</td><td>啟用物流前</td></tr>
+<tr><td>A3</td><td><b>正式藍新帳戶的預付費用（預付金額）</b></td><td>每筆托運運費從預付金額扣款；餘額不足時無法產生新的托運標籤</td><td>若使用超商物流</td></tr>
+<tr><td>A4</td><td><b>ezPay 電子發票帳號</b>：公司統一編號、發票字軌號碼區間、Hash Key / IV（並提供一組測試帳號）</td><td>自動開立電子發票（法定義務）</td><td><span class="tag must">是</span></td></tr>
+<tr><td>A5</td><td><b>簡訊服務商</b>帳號（三竹 Mitake 或 Every8d）</td><td>會員登入簡訊驗證碼；沒有簡訊就沒有人能登入</td><td><span class="tag must">是</span></td></tr>
+<tr><td>A6</td><td>網域、DNS 與伺服器（確認 VPS）</td><td>正式上線</td><td><span class="tag must">是</span></td></tr></table>
+
+<h3>B. 需要 9Lab 決定的事</h3>
+<table><tr><th>#</th><th>問題</th><th>我們的建議／現況</th></tr>
+<tr><td>D1</td><td>超商物流類型</td><td>建議 <b>C2C</b>（顧客可至 7-ELEVEN、全家、萊爾富、OK 寄件，免審核）。B2C 僅限 7-ELEVEN，需審核與測試，貨物送至倉庫，適合大量出貨。切換只需改兩個設定。</td></tr>
+<tr><td>D2</td><td>宅配</td><td>藍新沒有宅配 API。請決定使用哪家物流（黑貓、中華郵政），或由團隊手動輸入追蹤編號（目前做法，不需額外申請）。</td></tr>
+<tr><td>D3</td><td>退貨運費（7-ELEVEN 約 NT$55）誰負擔？顧客未取件的包裹如何處理？</td><td>目前由團隊個案判斷。</td></tr>
+<tr><td>D4</td><td>退貨期限（是否 7 天？從何時起算？）</td><td>目前由團隊人工判斷；規則確定後可輕易加上自動限制。</td></tr>
+<tr><td>D5</td><td>點數：多少點折抵 NT$1？是否有期限？</td><td>目前每 NT$100 商品金額得 1 點，<b>尚不能折抵</b>。</td></tr>
+<tr><td>D7</td><td>購買必須登入（簡訊驗證碼，不提供訪客結帳）是否可接受？</td><td>目前為必須登入。</td></tr></table>
+
+<h3>C. 給 9Lab 會計師的問題</h3>
+<table><tr><th>#</th><th>問題</th><th>目前的簡單做法</th></tr>
+<tr><td>Q1</td><td>折扣訂單的稅額：優惠券按比例分攤到商品明細；運費為一行含稅金額。是否與貴公司記帳方式一致？</td><td>如左述</td></tr>
+<tr><td>Q2</td><td><b>公司（B2B）發票</b>：明細先四捨五入再計稅，總額可能與實付金額相差 NT$1。</td><td>逐行四捨五入</td></tr>
+<tr><td>Q3</td><td><b>取消／退貨訂單</b>：作廢發票或開立折讓？由網站還是團隊處理？</td><td>尚未自動化，團隊至 ezPay 處理</td></tr>
+<tr><td>Q4</td><td>已發放的點數屬於負債還是成本？</td><td>尚未入帳</td></tr>
+<tr><td>Q5</td><td>現金時點：藍新手續費率（我們尚未取得費率表）、7 天鑑賞期後才能提領、提領所需天數與費用</td><td>–</td></tr>
+<tr><td>Q6</td><td>物流成本：預付金額是持續性支出，需與向顧客收取的運費對帳</td><td>–</td></tr>
+<tr><td>Q7</td><td>信用卡付款的發票備註是否需列印卡號末四碼？</td><td>目前不列印</td></tr></table>
+
+<h2>三、金流如何運作</h2>
+<h3>1. 從下單到「已付款」</h3>
+<div class="flow"><div>顧客下單<br>系統重新驗證價格、庫存、優惠券</div><span>→</span><div>藍新付款頁<br>信用卡／LINE Pay／Apple Pay／ATM</div><span>→</span><div>藍新簽章通知<br>驗證簽章、商店、金額、是否重複</div><span>→</span><div>訂單已付款<br>扣庫存、用掉優惠券、發點數</div><span>→</span><div>開立發票<br>（開通 ezPay 後）</div></div>
+<table><tr><th style="width:130px">情況</th><th>系統怎麼處理</th></tr>
+<tr><td>藍新重複發送同一通知</td><td>第二次會被辨識並忽略，不會重複計算。</td></tr>
+<tr><td>ATM 轉帳逾期未付</td><td>藍新約 24 小時後停止接受轉帳；訂單滿 3 天自動取消並釋放優惠券。若之後款項仍入帳，訂單標記「需退款」。</td></tr>
+<tr><td>取消後才收到款項</td><td>記錄款項、標記「需退款」，不扣庫存、不發點數。</td></tr>
+<tr><td>金額與訂單不符</td><td>拒絕該通知，訂單維持未付款，竄改金額無法讓訂單變成已付款。</td></tr></table>
+
+<h3>2. 顧客實際支付的金額（範例）</h3>
+<div class="box">商品 NT$980 − 優惠券 NT$100 ＋ 7-ELEVEN 運費 NT$60 ＝ <b>NT$940</b>。<br>運費：超商取貨 NT$60、宅配 NT$100，可在後台設定修改；滿 NT$1,500 免運（門檻同樣可改，以結帳頁顯示為準）。運費不計入點數，且在發票上單獨一行。超商取貨訂單上限 NT$20,000，超過時結帳會建議改用宅配。</div>
+
+<h3>3. 電子發票（ezPay，關閉中）</h3>
+<ol><li>顧客結帳時選擇：會員載具、手機條碼、公司統編、捐贈或紙本，系統逐項檢查格式（例如手機條碼以「/」開頭加 7 碼）。</li>
+<li>訂單變成「已付款」後，系統依<b>訂單資料</b>（而非瀏覽器送來的資料）組出發票。</li>
+<li>明細為商品（優惠券分攤其上）加一行運費，合計必定等於顧客實付金額，稅額 5% 內含。</li>
+<li>加密送交 ezPay，ezPay 回覆發票號碼，我們會驗證回覆確實來自 ezPay（檢查碼）。</li>
+<li>發票號碼存回訂單並顯示於後台；若 ezPay 拒絕，原因會被記錄，訂單仍為已付款，管理員可按「開立發票」重試。</li>
+<li>ezPay 每晚將當日發票上傳財政部。取消或退貨的發票作廢／折讓目前由人工處理（見 Q3）。</li></ol>
+
+<h3>4. 取消、退貨與退款</h3>
+<table><tr><th style="width:70px">情境</th><th>流程</th></tr>
+<tr><td><b>出貨前取消</b></td><td>顧客或管理員在「已付款／備貨中」可取消 → 庫存回架、已得點數扣回、優惠券恢復可用 → 後台標記「需退款」 → 團隊至<b>藍新後台手動退款</b>後按「退款完成」。</td></tr>
+<tr><td><b>送達後退貨</b></td><td>顧客於「我的訂單」填寫理由（至少 5 字）→ 團隊核准或駁回並留言 → 收到退貨後訂單成為「已退貨」、點數扣回、標記需退款；庫存是否回架由團隊決定（已拆封保養品不回架）→ 至藍新後台手動退款。已使用的優惠券不恢復。7 天期限由團隊判斷，系統不強制。</td></tr></table>
+
+<h3>5. 運費與物流金流（關閉中）</h3>
+<ul><li>顧客付款前先在藍新地圖選擇 7-ELEVEN 門市，訂單因此已知包裹去向。</li>
+<li>訂單「已付款」後，系統向藍新建立托運單，團隊從後台訂單頁列印標籤。</li>
+<li>每筆運費由 9Lab 預先儲值的<b>預付金額</b>扣款；餘額不足時不會建立托運單，儀表板會提醒，儲值後可重試。</li>
+<li>藍新會回傳包裹到店、已取件等狀態，訂單狀態自動更新；門市關閉、取件逾期、包裹退回等異常會標記給團隊。</li></ul>
+
+<h3>6. 從顧客到 9Lab 銀行帳戶</h3>
+<div class="flow"><div>顧客付款</div><span>→</span><div>進入 9Lab 藍新帳戶</div><span>→</span><div>扣除藍新手續費<br>（費率待確認）</div><span>→</span><div>7 天鑑賞期後可提領</div><span>→</span><div>團隊於藍新會員中心提領至銀行</div></div>
+<p>藍新依付款方式收取手續費，我們尚未取得費率表，因此本文件不列數字。提領所需天數與提領手續費亦待與藍新確認。</p>
+
+<h2>四、最快上線路徑</h2>
+<p>帳號：<b>A1、A4、A5、A6</b>　內容：商品照片、服務條款、隱私權政策、關於我們／運送與退貨／FAQ　決定：<b>D1、D2</b>　另請一位母語者校對繁體中文文案（約 400 條）。其餘項目可上線後再補。</p>
+<p class="sub">狀態說明：系統自動完成＝已開發；人工＝需團隊在後台或藍新操作；關閉中＝已開發並測試，待帳號開通；尚未開發＝規劃中或待決定。</p>
+</body></html>
