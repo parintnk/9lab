@@ -16,7 +16,7 @@ for (const b of sql("select config::text from home_block").split("\n").filter(Bo
 
 async function ph(w, h, bg, lines) {
   const text = lines.map((l, i) => {
-    const font = i === 0 ? `font-family="monospace" font-size="${w / 40}" fill="#777" letter-spacing="1"` : `font-family="sans-serif" font-weight="600" font-size="${w / 22}" fill="#333"`;
+    const font = i === 0 ? `font-family="monospace" font-size="${Math.max(w / 40, 26)}" fill="#777" letter-spacing="1"` : `font-family="sans-serif" font-weight="600" font-size="${Math.max(w / 22, 36)}" fill="#333"`;
     return `<text x="50%" y="${50 + (i - (lines.length - 1) / 2) * 6}%" text-anchor="middle" ${font}>${l.replace(/&/g, "&amp;")}</text>`;
   }).join("");
   const name = `${randomUUID()}.webp`;
