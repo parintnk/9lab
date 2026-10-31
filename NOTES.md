@@ -253,4 +253,5 @@ Admin orders list: the checkbox now appears on **every paid, live order** (home 
 
 ### 2026-10-31 · Profile keeps unsaved edits across "Change store"
 `member/profile-form.tsx`: before leaving for NewebPay's store map the form's values (names, email, street, birthday, gender, city / district, both tick boxes) go to `sessionStorage` (`9lab:profile`) and are put back when the page returns; nothing is saved to the account until the shopper presses Save. `e2e/store.mjs` now 28 checks. Prototype Progress page updated with the recent work (bulk label + slip printing, packing slip, invoice on order pages, default store from the profile).
+- **2026-10-31 (prototype)** push หน้า Progress + Money flow รอบล่าสุดขึ้น `origin/main` (Vercel deploy อัตโนมัติ) แล้ว: มีการพิมพ์ใบปะหน้า/slip หลายออเดอร์, ใบกำกับในหน้าลูกค้า, ร้านเริ่มต้นจากโปรไฟล์, แซนด์บ็อกซ์ · **repo `website` ยังไม่มี remote / ยังไม่ push** (ผู้ใช้ยังไม่ต้องการ)
 
