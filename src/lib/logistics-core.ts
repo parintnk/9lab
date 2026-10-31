@@ -80,3 +80,28 @@ export function parseShipmentNo(r: Record<string, unknown>): { lgsNo: string; pr
   const code = String(bad?.ErrorCode ?? good?.ErrorCode ?? "1115");
   return { error: lgsErrorText(code) };
 }
+
+// ── status push (NPA-B58) ───────────────────────────────────────────────────────────────────────
+/** RetId → what it means for us. `move` = the order status it may advance to (forward only, never backwards); `problem` = the team must look. */
+export type Effect = { move?: "shipping" | "arrived" | "picked_up"; problem?: boolean };
+export function statusEffect(retId: string): Effect {
+  switch (retId) {
+    case "2": case "4": return { move: "shipping" }; // store received / at the logistics centre
+    case "5": return { move: "arrived" }; // arrived at the pickup store
+    case "6": return { move: "picked_up" }; // the shopper picked it up
+    case "0_1": case "1": return {}; // not processed / processing: just show the text
+    default: return { problem: true }; // expired number, cancelled, re-picked or closed store, returns, compensation, abnormal receipt …
+  }
+}
+
+export type StatusPush = { number: string; retId: string; text: string; at: Date | null; lgsNo: string | null };
+/** The decrypted push body (JSON or query string). Null when it lacks the order number or the status code. */
+export function parseStatusPush(plain: string): StatusPush | null {
+  let r: Record<string, unknown>;
+  try { r = JSON.parse(plain); } catch { r = Object.fromEntries(new URLSearchParams(plain)); }
+  if (typeof r.Result === "string") { try { r = JSON.parse(r.Result); } catch { /* keep r */ } }
+  const number = r.MerchantOrderNo, retId = r.RetId ?? r.RetID;
+  if (typeof number !== "string" || !number || (typeof retId !== "string" && typeof retId !== "number")) return null;
+  const t = typeof r.EventTime === "string" ? new Date(r.EventTime.replace(" ", "T") + "+08:00") : null; // Taipei time
+  return { number, retId: String(retId), text: typeof r.RetString === "string" ? r.RetString : "", at: t && !isNaN(t.getTime()) ? t : null, lgsNo: typeof r.LgsNo === "string" && r.LgsNo ? r.LgsNo : null };
+}

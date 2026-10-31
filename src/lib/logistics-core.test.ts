@@ -65,3 +65,27 @@ test("parseShipmentNo reads SUCCESS or ERROR entries (array or object)", () => {
   assert.match((parseShipmentNo({ SUCCESS: [], ERROR: [{ MerchantOrderNo: "A", ErrorCode: "1116" }] }) as { error: string }).error, /^1116/);
   assert.match((parseShipmentNo({}) as { error: string }).error, /^1115/);
 });
+
+import { parseStatusPush, statusEffect } from "./logistics-core.ts";
+
+test("statusEffect: only forward moves, problems flagged, neutral states just shown", () => {
+  assert.deepEqual(statusEffect("2"), { move: "shipping" });
+  assert.deepEqual(statusEffect("4"), { move: "shipping" });
+  assert.deepEqual(statusEffect("5"), { move: "arrived" });
+  assert.deepEqual(statusEffect("6"), { move: "picked_up" });
+  assert.deepEqual(statusEffect("0_1"), {}); assert.deepEqual(statusEffect("1"), {});
+  for (const r of ["0_2", "0_3", "3", "11", "-1", "-2", "-3", "-4", "-5", "-6", "-7", "-9", "-10", "-11", "10", "12", "13", "14", "15", "16", "999"]) assert.deepEqual(statusEffect(r), { problem: true }, r);
+});
+
+test("parseStatusPush reads the push body (JSON, nested, query string) and Taipei event time", () => {
+  const j = JSON.stringify({ LgsType: "C2C", MerchantOrderNo: "9L1", LgsNo: "C2C1", TradeType: 3, ShipType: 1, RetId: "5", RetString: "Arrived at store", EventTime: "2026-10-31 12:00:00" });
+  const p = parseStatusPush(j)!;
+  assert.deepEqual([p.number, p.retId, p.text, p.lgsNo], ["9L1", "5", "Arrived at store", "C2C1"]);
+  assert.equal(p.at?.toISOString(), "2026-10-31T04:00:00.000Z");
+  assert.equal(parseStatusPush(JSON.stringify({ RetId: 6, MerchantOrderNo: "9L2" }))?.retId, "6");
+  assert.equal(parseStatusPush("MerchantOrderNo=9L3&RetId=-9&RetString=x")?.retId, "-9");
+  assert.equal(parseStatusPush(JSON.stringify({ RetId: "5" })), null);
+  assert.equal(parseStatusPush(JSON.stringify({ MerchantOrderNo: "9L1" })), null);
+  assert.equal(parseStatusPush("garbage"), null);
+  assert.equal(parseStatusPush(JSON.stringify({ MerchantOrderNo: "9L1", RetId: "5", EventTime: "not a date" }))?.at, null);
+});

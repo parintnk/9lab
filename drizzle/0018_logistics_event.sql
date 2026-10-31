@@ -1,0 +1,1 @@
+ALTER TABLE "order" ADD COLUMN "logistics_event_at" timestamp;

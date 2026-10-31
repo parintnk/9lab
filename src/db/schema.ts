@@ -106,6 +106,7 @@ export const order = pgTable("order", {
   logisticsNo: text("logistics_no"), // shipment id from the logistics provider (NewebPay LgsNo)
   logisticsStatus: text("logistics_status"), // null until the shipment exists at NewebPay; then the last status text
   logisticsError: text("logistics_error"), // last failure from the logistics API, for the admin
+  logisticsEventAt: timestamp("logistics_event_at"), // EventTime of the last status push applied (older pushes are ignored)
   logisticsPrintNo: text("logistics_print_no"), // code to print the label at a 7-ELEVEN kiosk (StorePrintNo)
   adminNote: text("admin_note"), // internal, never shown to the customer
   refundStatus: text("refund_status"), // null | needed | done: refunds are made by hand in NewebPay's back office

@@ -127,6 +127,13 @@
       "when": 1793444034176,
       "tag": "0017_logistics",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793444805891,
+      "tag": "0018_logistics_event",
+      "breakpoints": true
     }
   ]
 }

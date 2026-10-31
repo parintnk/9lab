@@ -63,12 +63,37 @@ ok(col("9LLGS0003", "status") === "paid" && col("9LLGS0003", "logistics_status")
 // 4. forged reply (bad hash) → rejected
 mode = "badhash"; mk("9LLGS0004"); await pay("9LLGS0004"); ok(/hash check/.test(col("9LLGS0004", "logistics_error")) && col("9LLGS0004", "logistics_status") === "", "reply with a wrong hash rejected");
 
+// 5. status pushes from NewebPay (phase 3)
+const push = (n, retId, text, at, over = {}) => { const e = enc({ LgsType: "C2C", MerchantOrderNo: n, LgsNo: "C2CGS0001", TradeType: 3, ShipType: 1, RetId: retId, RetString: text, EventTime: at }); return fetch("http://localhost:3100/api/newebpay/logistics", { method: "POST", body: new URLSearchParams({ UID_: MID, EncryptData_: e, HashData_: sha(e), Version_: "1.0", ...over }) }); };
+const st = (n) => col(n, "status");
+let r = await push("9LLGS0001", "1", "Processing", "2026-10-31 10:00:00"); ok(r.status === 200 && (await r.text()) === "SUCCESS" && st("9LLGS0001") === "paid" && col("9LLGS0001", "logistics_status") === "Processing", "neutral status is shown, order not moved");
+await push("9LLGS0001", "2", "Store received", "2026-10-31 11:00:00"); ok(st("9LLGS0001") === "shipping", "store received → shipping (skipping Preparing is fine)");
+await push("9LLGS0001", "5", "Arrived at store", "2026-10-31 12:00:00"); ok(st("9LLGS0001") === "arrived" && col("9LLGS0001", "logistics_status") === "Arrived at store", "arrived at store → arrived");
+await push("9LLGS0001", "5", "Arrived at store", "2026-10-31 12:00:00"); ok(st("9LLGS0001") === "arrived", "replay changes nothing");
+await push("9LLGS0001", "2", "Store received", "2026-10-31 11:00:00"); ok(st("9LLGS0001") === "arrived" && col("9LLGS0001", "logistics_status") === "Arrived at store", "an older event arriving late is ignored");
+await push("9LLGS0001", "6", "Picked up", "2026-10-31 13:00:00"); ok(st("9LLGS0001") === "picked_up", "picked up → picked_up");
+await push("9LLGS0001", "-1", "Returned to merchant", "2026-10-31 14:00:00"); ok(st("9LLGS0001") === "picked_up" && /^Parcel problem/.test(col("9LLGS0001", "logistics_error")), "a return code flags the order and never moves it back");
+// manual progress is never undone by a push
+mk("9LLGS0005"); await pay("9LLGS0005"); sql(`update "order" set status='arrived' where number='9LLGS0005'`);
+await push("9LLGS0005", "2", "Store received", "2026-10-31 11:00:00"); ok(st("9LLGS0005") === "arrived", "manual state later than the push is kept");
+// problems on a paid order, then a normal status clears the flag
+mk("9LLGS0006"); await pay("9LLGS0006");
+await push("9LLGS0006", "11", "Pickup store closed", "2026-10-31 11:00:00"); ok(st("9LLGS0006") === "paid" && col("9LLGS0006", "logistics_error") === "Parcel problem: Pickup store closed", "store closed → flagged, status unchanged");
+await push("9LLGS0006", "2", "Store received", "2026-10-31 12:00:00"); ok(col("9LLGS0006", "logistics_error") === "" && st("9LLGS0006") === "shipping", "a normal status clears the problem flag");
+await push("9LLGS0006", "0_3", "Shipment cancelled", "2026-10-31 13:00:00"); ok(/Parcel problem/.test(col("9LLGS0006", "logistics_error")), "cancelled shipment flagged (for the dashboard)");
+// not genuine
+r = await push("9LLGS0001", "6", "x", "2026-10-31 15:00:00", { HashData_: "0".repeat(64) }); ok(r.status === 400, "wrong hash → 400");
+r = await push("9LLGS0001", "6", "x", "2026-10-31 15:00:00", { UID_: "OTHER" }); ok(r.status === 400, "wrong UID → 400");
+r = await push("9L-NOPE", "2", "x", "2026-10-31 15:00:00"); ok(r.status === 200, "unknown order is acknowledged (so NewebPay stops retrying)");
+r = await fetch("http://localhost:3100/api/newebpay/logistics", { method: "POST", body: new URLSearchParams({ foo: "bar" }) }); ok(r.status === 400, "empty body → 400");
+
 // admin: alert, retry, print label
 b = await chromium.launch(); const errs = [];
 const a = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); a.on("pageerror", (e) => errs.push(e.message));
 await a.goto("http://localhost:3100/admin/login"); await a.fill("#email", "admin@9lab.test"); await a.fill("#password", "dev-admin-password-1"); await a.click("button:has-text('Sign in')"); await a.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 90000 });
 await a.goto("http://localhost:3100/admin", { timeout: 90000 }); await a.waitForTimeout(1500);
 ok((await a.textContent("main")).includes("prepaid balance is empty"), "dashboard alert for the empty prepaid balance");
+ok((await a.textContent("main")).includes("need your attention") || (await a.textContent("main")).includes("needs your attention"), "dashboard alert for a parcel problem");
 mode = "ok";
 await a.goto("http://localhost:3100/admin/orders/9LLGS0003", { timeout: 90000 }); await a.waitForSelector("text=Parcel (NewebPay logistics)");
 ok((await a.textContent("main")).includes("1114"), "order page shows the error");

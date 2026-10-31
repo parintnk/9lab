@@ -2,7 +2,8 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { order } from "@/db/schema";
 import { encrypt, sha, decryptHex, hashOk } from "./newebpay";
-import { createShipmentParams, getShipmentNoParams, lgsErrorText, parseShipmentNo, parseStoreReturn, printLabelParams, storeMapParams } from "./logistics-core";
+import { canMove } from "./order-flow";
+import { createShipmentParams, getShipmentNoParams, lgsErrorText, parseShipmentNo, parseStatusPush, parseStoreReturn, printLabelParams, statusEffect, storeMapParams } from "./logistics-core";
 
 // NewebPay logistics (7-ELEVEN pickup). OFF unless NEWEBPAY_LOGISTICS=1: then the old CVSCOM flow (store picked on the payment page) stays.
 export const logisticsOn = () => process.env.NEWEBPAY_LOGISTICS === "1";
@@ -80,5 +81,34 @@ export async function prepareLabel(orderId: number): Promise<{ action: string; f
 /** Paid orders whose shipment failed because the prepaid balance is empty (dashboard alert). */
 export async function prepaidEmptyCount() {
   const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(order).where(sql`${order.logisticsError} like '1114%' and ${order.logisticsStatus} is null and ${order.status} <> 'cancelled'`);
+  return r.n;
+}
+
+/** Apply a status push from NewebPay: show the text, move the order forward (never back), flag problems. Returns false when the push is not genuine. */
+export async function applyStatusPush(form: FormData): Promise<boolean> {
+  const enc = String(form.get("EncryptData_") ?? form.get("EncryptData") ?? ""), hash = String(form.get("HashData_") ?? form.get("HashData") ?? "");
+  const uid = String(form.get("UID_") ?? form.get("UID") ?? "");
+  if (!enc || !hash || !hashOk(enc, hash) || (uid && uid !== process.env.NEWEBPAY_MERCHANT_ID)) return false;
+  let push; try { push = parseStatusPush(decryptHex(enc)); } catch { return false; }
+  if (!push) return false;
+  await db.transaction(async (tx) => {
+    const [o] = await tx.select().from(order).where(eq(order.number, push.number)).for("update");
+    if (!o || o.shipping !== "cvs_711") return; // not ours: acknowledge anyway so NewebPay stops retrying
+    if (push.at && o.logisticsEventAt && push.at < o.logisticsEventAt) return; // an older event arriving late
+    const fx = statusEffect(push.retId);
+    const to = fx.move && o.status !== "cancelled" && o.status !== "returned" && canMove(o.status, fx.move) ? fx.move : null;
+    await tx.update(order).set({
+      logisticsStatus: push.text || o.logisticsStatus, logisticsEventAt: push.at ?? o.logisticsEventAt,
+      ...(push.lgsNo && !o.logisticsNo && { logisticsNo: push.lgsNo }),
+      ...(to && { status: to }),
+      ...(fx.problem ? { logisticsError: `Parcel problem: ${push.text || push.retId}` } : o.logisticsError?.startsWith("Parcel problem") ? { logisticsError: null } : {}),
+    }).where(eq(order.id, o.id));
+  });
+  return true;
+}
+
+/** Orders whose parcel reported a problem (store closed, number expired, returned …) and are not finished yet (dashboard alert). */
+export async function parcelProblemCount() {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(order).where(sql`${order.logisticsError} like 'Parcel problem%' and ${order.status} not in ('picked_up', 'returned', 'cancelled')`);
   return r.n;
 }
