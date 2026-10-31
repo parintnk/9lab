@@ -63,7 +63,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
         <Alert>
           <ClockIcon />
           <AlertTitle>{d.stale} {d.stale === 1 ? "order has" : "orders have"} waited over 24 hours for payment</AlertTitle>
-          <AlertDescription>Usually ATM transfers that were never paid. They don&apos;t count as sales and don&apos;t hold stock. <Link href="/admin/orders?status=pending_payment" className="font-medium underline underline-offset-4">View them</Link></AlertDescription>
+          <AlertDescription>Usually ATM transfers that were never paid. They don&apos;t count as sales and don&apos;t hold stock, and are cancelled automatically after 3 days. <Link href="/admin/orders?status=pending_payment" className="font-medium underline underline-offset-4">View them</Link></AlertDescription>
         </Alert>
       )}
 

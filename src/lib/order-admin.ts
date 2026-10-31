@@ -1,7 +1,7 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { order, orderItem, pointsLedger, userCoupon, variant } from "@/db/schema";
-import { canCancel, canCancelByCustomer, canDecideReturn, canMove, canReceiveReturn, canRequestReturn, RETURN_REASON } from "./order-flow";
+import { canCancel, canCancelByCustomer, UNPAID_EXPIRY_HOURS, canDecideReturn, canMove, canReceiveReturn, canRequestReturn, RETURN_REASON } from "./order-flow";
 
 // Back-office order operations. NOT server actions: the actions in admin/(panel)/orders/actions.ts call these
 // after requireAdmin(). Each runs in one transaction with the order row locked, so two admins can't collide.
@@ -115,4 +115,13 @@ export async function receiveReturn(number: string, putBackInStock: boolean): Pr
     if (putBackInStock) await restock(tx, o.id);
     return { ok: true } as const;
   });
+}
+
+/** Cancel unpaid orders older than UNPAID_EXPIRY_HOURS (called by the cron route). Returns how many. */
+export async function expireUnpaidOrders(now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - UNPAID_EXPIRY_HOURS * 3_600_000);
+  const old = await db.select({ number: order.number }).from(order).where(and(eq(order.status, "pending_payment"), lt(order.createdAt, cutoff)));
+  let n = 0;
+  for (const o of old) if ("ok" in (await cancelOrder(o.number))) n++; // cancelOrder re-checks the status under a row lock
+  return n;
 }

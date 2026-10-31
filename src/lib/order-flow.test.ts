@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canCancel, canCancelByCustomer, canDecideReturn, canMove, canReceiveReturn, canRequestReturn, escapeLike, nextStatuses, ORDER_NUMBER, parseOrderQuery } from "./order-flow.ts";
+import { canCancel, canCancelByCustomer, canDecideReturn, canMove, canReceiveReturn, canRequestReturn, escapeLike, isExpiredUnpaid, UNPAID_EXPIRY_HOURS, nextStatuses, ORDER_NUMBER, parseOrderQuery } from "./order-flow.ts";
 
 test("nextStatuses: forward only, skipping allowed, terminal states have none", () => {
   assert.deepEqual(nextStatuses("paid"), ["preparing", "shipping", "arrived", "picked_up"]);
@@ -58,4 +58,12 @@ test("returns: ask once after the parcel left, decide while requested, receive o
 test("canCancelByCustomer: paid or preparing only", () => {
   for (const s of ["paid", "preparing"]) assert.ok(canCancelByCustomer(s), s);
   for (const s of ["pending_payment", "shipping", "arrived", "picked_up", "cancelled", "returned"]) assert.equal(canCancelByCustomer(s), false, s);
+});
+
+test("isExpiredUnpaid: only unpaid orders, only after the limit", () => {
+  const now = new Date("2026-11-01T12:00:00Z"), ago = (h: number) => new Date(now.getTime() - h * 3_600_000);
+  assert.equal(isExpiredUnpaid("pending_payment", ago(UNPAID_EXPIRY_HOURS - 1), now), false);
+  assert.equal(isExpiredUnpaid("pending_payment", ago(UNPAID_EXPIRY_HOURS), now), true);
+  assert.equal(isExpiredUnpaid("pending_payment", ago(24 * 30), now), true);
+  for (const s of ["paid", "preparing", "cancelled", "returned"]) assert.equal(isExpiredUnpaid(s, ago(24 * 30), now), false);
 });

@@ -14,6 +14,15 @@ export const CANCELLABLE = ["pending_payment", "paid", "preparing"] as const;
 export const canCancelByCustomer = (status: string) => status === "paid" || status === "preparing";
 export const canCancel = (status: string) => (CANCELLABLE as readonly string[]).includes(status);
 
+/**
+ * An unpaid order is cancelled automatically after this long. The ATM account (ExpireDate = tomorrow, Taipei) can still receive
+ * money until the end of the next day, ~48 h after checkout; the extra day absorbs a slow bank notice. A payment that still
+ * arrives later is handled in markPaid (paid after cancel → "Refund needed").
+ */
+export const UNPAID_EXPIRY_HOURS = 72;
+export const isExpiredUnpaid = (status: string, createdAt: Date, now: Date) =>
+  status === "pending_payment" && now.getTime() - createdAt.getTime() >= UNPAID_EXPIRY_HOURS * 3_600_000;
+
 /** Statuses an order can be moved to by hand from `status`. */
 export function nextStatuses(status: string): FlowStatus[] {
   const i = FLOW.indexOf(status as FlowStatus);
