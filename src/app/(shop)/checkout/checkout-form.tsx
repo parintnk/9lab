@@ -162,7 +162,7 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
               {INVOICE.map(([v, text]) => (
                 <label key={v} className="cursor-pointer">
                   <input type="radio" name="invoiceType" value={v} checked={invoice === v} onChange={() => setInvoice(v)} className="peer sr-only" />
-                  <span className="grid h-12 place-items-center border border-[#bdbdbd] text-[13px] peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white">{t(text)}</span>
+                  <span className="grid h-10 place-items-center border border-[#bdbdbd] text-[12px] peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white">{t(text)}</span>
                 </label>
               ))}
             </div>

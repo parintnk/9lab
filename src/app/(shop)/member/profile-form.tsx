@@ -1,6 +1,6 @@
 "use client";
 import { useT } from "@/i18n/client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { authClient } from "@/lib/auth-client";
@@ -14,22 +14,32 @@ type Me = {
   defaultStoreName?: string | null; newsOptIn?: boolean | null; termsAcceptedAt?: Date | null;
 };
 
-const field = "w-full rounded-none border border-neutral-400 px-3 py-2.5 outline-none focus:border-neutral-900 user-invalid:border-red-500";
-const label = "mb-1 block text-sm font-medium";
+const field = "h-11 w-full rounded-none border border-[#bdbdbd] px-3 text-[13px] outline-none focus:border-neutral-900 user-invalid:border-red-500";
+const select = "h-11 w-full rounded-none border border-[#bdbdbd] bg-white px-2.5 text-[13px] outline-none focus:border-neutral-900";
+const label = "mb-1.5 block text-[12px] text-[#555]";
+const box = "grid size-5 flex-none place-items-center border-[1.5px] border-neutral-900 text-[12px] leading-none text-transparent peer-checked:bg-neutral-900 peer-checked:text-white";
+const YEARS = Array.from({ length: new Date().getFullYear() - 1929 }, (_, i) => String(new Date().getFullYear() - i));
+const two = (n: number) => String(n).padStart(2, "0");
 
 export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {
   const t = useT();
   const router = useRouter();
   const [state, action, pending] = useActionState<SaveState, FormData>(saveProfile, null);
+  const [by, bm, bd] = (me.birthday ?? "").split("-");
+  const [year, setYear] = useState(by ?? "");
+  const [month, setMonth] = useState(bm ?? "");
+  const [day, setDay] = useState(bd ?? "");
+  const birthday = year && month && day ? `${year}-${month}-${day}` : "";
+  const [gender, setGender] = useState(me.gender ?? "");
 
   return (
-    <form action={action} className="mt-6 flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div>
+    <form action={action} className="flex flex-col gap-3.5 px-4 py-5">
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
           <label htmlFor="lastName" className={label}>{t("Last name")} *</label>
           <input id="lastName" name="lastName" defaultValue={me.lastName ?? ""} required maxLength={50} autoComplete="family-name" className={field} />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <label htmlFor="firstName" className={label}>{t("First name")} *</label>
           <input id="firstName" name="firstName" defaultValue={me.firstName ?? ""} required maxLength={50} autoComplete="given-name" className={field} />
         </div>
@@ -38,8 +48,8 @@ export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {
       <div>
         <span className={label}>{t("Mobile")}</span>
         {/* Not editable: it's the sign-in identity (WF 3.3 note 5) */}
-        <p className="flex justify-between rounded-lg bg-neutral-100 px-3 py-2.5 text-neutral-600">
-          {me.phoneNumber && parsePhoneNumberFromString(me.phoneNumber)?.formatInternational()}<span className="text-sm text-green-700">✓ {t("Verified")}</span>
+        <p className="flex h-11 items-center justify-between border border-[#ddd] bg-[#f3f3f3] px-3 text-[13px] text-[#666]">
+          {me.phoneNumber && parsePhoneNumberFromString(me.phoneNumber)?.formatInternational()}<span className="text-[11px]">✓ {t("Verified")}</span>
         </p>
       </div>
 
@@ -49,16 +59,22 @@ export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {
       </div>
 
       <div>
-        <label htmlFor="birthday" className={label}>{t("Birthday")} <span className="font-normal text-neutral-500">· {t("for your birthday coupon")}</span></label>
-        <input id="birthday" name="birthday" type="date" defaultValue={me.birthday ?? ""} max={new Date().toISOString().slice(0, 10)} className={field} />
+        <span className={label}>{t("Birthday")} <span className="text-[#999]">· {t("for your birthday coupon")}</span></span>
+        <input type="hidden" name="birthday" value={birthday} />
+        <div className="flex gap-2 text-[13px]">
+          <select aria-label={t("Year")} value={year} onChange={(e) => setYear(e.target.value)} className={`${select} flex-[1.4]`}><option value="">—</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select>
+          <select aria-label={t("Month")} value={month} onChange={(e) => setMonth(e.target.value)} className={`${select} flex-1`}><option value="">—</option>{Array.from({ length: 12 }, (_, i) => <option key={i}>{two(i + 1)}</option>)}</select>
+          <select aria-label={t("Day")} value={day} onChange={(e) => setDay(e.target.value)} className={`${select} flex-1`}><option value="">—</option>{Array.from({ length: 31 }, (_, i) => <option key={i}>{two(i + 1)}</option>)}</select>
+        </div>
       </div>
 
       <fieldset>
         <legend className={label}>{t("Gender")}</legend>
-        <div className="flex gap-4 text-sm">
+        <div className="flex gap-2 text-[12px]">
           {[["female", "Female"], ["male", "Male"], ["none", "Prefer not to say"]].map(([v, lab]) => (
-            <label key={v} className="flex items-center gap-1.5">
-              <input type="radio" name="gender" value={v} defaultChecked={me.gender === v} /> {t(lab)}
+            <label key={v} className="cursor-pointer">
+              <input type="radio" name="gender" value={v} checked={gender === v} onChange={() => setGender(v)} className="peer sr-only" />
+              <span className="block rounded-2xl border border-[#bdbdbd] px-3.5 py-2 peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white">{t(lab)}</span>
             </label>
           ))}
         </div>
@@ -66,41 +82,45 @@ export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {
 
       <fieldset className="flex flex-col gap-2">
         <legend className={label}>{t("Address")}</legend>
-        <select disabled className={field} aria-label={t("Country")}><option>{t("Taiwan")}</option></select>
-        {/* key: React resets forms after an action, and selects don't pick up a new defaultValue otherwise */}
-        <select key={me.city ?? ""} name="city" defaultValue={me.city ?? ""} className={field} aria-label={t("City")}>
-          <option value="">{t("City / County")}</option>
-          {TW_CITIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
-        <input name="district" defaultValue={me.district ?? ""} placeholder={t("District")} maxLength={50} aria-label={t("District")} className={field} />
+        <select disabled className={select} aria-label={t("Country")}><option>{t("Taiwan")}</option></select>
+        <div className="flex gap-2">
+          {/* key: React resets forms after an action, and selects don't pick up a new defaultValue otherwise */}
+          <select key={me.city ?? ""} name="city" defaultValue={me.city ?? ""} className={select} aria-label={t("City")}>
+            <option value="">{t("City / County")}</option>
+            {TW_CITIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <input name="district" defaultValue={me.district ?? ""} placeholder={t("District")} maxLength={50} aria-label={t("District")} className={field} />
+        </div>
         <input name="street" defaultValue={me.street ?? ""} placeholder={t("Street address")} maxLength={200} autoComplete="street-address" aria-label={t("Street address")} className={field} />
       </fieldset>
 
       <div>
         <span className={label}>{t("Default pickup store")}</span>
         {/* ponytail: "Change" opens the 7-ELEVEN store picker (WF 1.7); comes with checkout/logistics */}
-        <p className="rounded-lg bg-neutral-100 px-3 py-2.5 text-sm text-neutral-600">
-          {me.defaultStoreName ?? t("Chosen at your first 7-ELEVEN checkout")}
-        </p>
+        <p className="bg-[#f3f3f3] p-3 text-[13px]">{me.defaultStoreName ?? t("Chosen at your first 7-ELEVEN checkout")}</p>
       </div>
 
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="terms" defaultChecked={!!me.termsAcceptedAt} required className="mt-1" />
-        <span>{t("I have read and agree to the {terms} and {privacy}.").split(/(\{terms\}|\{privacy\})/).map((part, i) => part === "{terms}" ? <LegalLink key={i} live={legal.terms} slug="terms-of-service">{t("Terms of Service")}</LegalLink> : part === "{privacy}" ? <LegalLink key={i} live={legal.privacy} slug="privacy-policy">{t("Privacy Policy")}</LegalLink> : part)} *</span>
-      </label>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="newsOptIn" defaultChecked={!!me.newsOptIn} className="mt-1" />
-        <span>{t("Send me offers via LINE and email.")}</span>
-      </label>
+      <div className="mt-1 flex flex-col gap-3 text-[13px] leading-normal">
+        <label className="flex cursor-pointer gap-2.5">
+          <input type="checkbox" name="terms" defaultChecked={!!me.termsAcceptedAt} required className="peer sr-only" />
+          <i className={`${box} not-italic`}>✓</i>
+          <span>{t("I have read and agree to the {terms} and {privacy}.").split(/(\{terms\}|\{privacy\})/).map((part, i) => part === "{terms}" ? <LegalLink key={i} live={legal.terms} slug="terms-of-service">{t("Terms of Service")}</LegalLink> : part === "{privacy}" ? <LegalLink key={i} live={legal.privacy} slug="privacy-policy">{t("Privacy Policy")}</LegalLink> : part)} *</span>
+        </label>
+        <label className="flex cursor-pointer gap-2.5">
+          <input type="checkbox" name="newsOptIn" defaultChecked={!!me.newsOptIn} className="peer sr-only" />
+          <i className={`${box} not-italic`}>✓</i>
+          <span>{t("Send me offers via LINE and email.")}</span>
+        </label>
+      </div>
 
-      <button disabled={pending} className="rounded-full bg-neutral-900 py-3 font-medium text-white disabled:opacity-40">
+      <button disabled={pending} className="mt-1.5 grid h-12 place-items-center rounded-full bg-neutral-900 text-[14px] font-medium tracking-[.04em] text-white disabled:opacity-40">
         {pending ? t("Saving…") : t("Save changes")}
       </button>
-      <p role="status" className={`text-center text-sm ${state?.error ? "text-red-600" : "text-green-700"}`}>
+      <p role="status" className={`text-center text-[13px] ${state?.error ? "text-red-600" : "text-neutral-900"}`}>
         {state?.ok ? t("Saved") : state?.error ? t(state.error) : null}
       </p>
 
-      <button type="button" className="text-sm text-neutral-500 underline"
+      <button type="button" className="mb-4 text-center text-[13px] text-[#555] underline"
         onClick={async () => { await authClient.signOut(); router.replace("/"); router.refresh(); }}>
         {t("Sign out")}
       </button>

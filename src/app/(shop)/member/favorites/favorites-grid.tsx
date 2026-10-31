@@ -23,26 +23,27 @@ export function FavoritesGrid({ cards }: { cards: Card[] }) {
   const buyable = shown.filter((c) => c.buyVariantId);
 
   if (!shown.length && !undo) return (
-    <div className="mt-10 text-center">
-      <p className="text-neutral-500">{t("No favorites yet")}</p>
-      <Link href="/products" className="mt-4 inline-block rounded-full bg-neutral-900 px-6 py-3 font-medium text-white">{t("Shop now")}</Link>
+    <div className="flex flex-col items-center gap-3 px-6 py-[60px] text-center">
+      <span className="text-[28px]">♡</span>
+      <b className="text-[16px]">{t("No favorites yet")}</b>
+      <Link href="/products" className="grid h-11 w-[180px] place-items-center rounded-full bg-neutral-900 text-[13px] text-white">{t("Shop now")}</Link>
     </div>
   );
 
   return (
     <>
-      <div className="mt-5 flex items-center justify-between text-sm">
-        <span className="text-neutral-500">{t("{n} items", { n: shown.length })}</span>
-        <button type="button" disabled={!buyable.length} className="font-medium underline disabled:opacity-40"
+      <div className="flex items-center justify-between px-4 pb-4 text-[12px]">
+        <span className="text-[#777]">{t("{n} items", { n: shown.length })}</span>
+        <button type="button" disabled={!buyable.length} className="underline disabled:opacity-40"
           onClick={() => { buyable.forEach((c) => add(c.buyVariantId!, 1)); router.push("/cart"); }}>
           {t("Add all to cart")}
         </button>
       </div>
-      <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 pb-10 md:grid-cols-3">
         {shown.map((c) => <ProductCard key={c.id} p={c} onUnfavorite={() => setUndo(c)} />)}
       </ul>
       {undo && (
-        <div role="status" className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center justify-between rounded-lg bg-neutral-900 px-4 py-3 text-sm text-white">
+        <div role="status" className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center justify-between rounded-full bg-neutral-900 px-5 py-3 text-sm text-white">
           {t("Removed {name}", { name: undo.name })}
           <button type="button" className="font-medium underline" onClick={() => { toggleFavorite(undo.id); setUndo(null); }}>{t("Undo")}</button>
         </div>
