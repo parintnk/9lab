@@ -44,3 +44,4 @@ backups/
 !.env.example
 uploads/
 i18n-missing.json
+e2e/out/

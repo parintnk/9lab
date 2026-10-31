@@ -189,6 +189,7 @@ npm test                      # node --test (unit test *.test.ts)
   - **ต้องให้เจ้าของภาษา/9Lab ตรวจ:** คำแปล 繁中 ที่ผมเขียนเอง (ทุกคีย์ที่ไม่มีใน `prototype/i18n/zh-Hant.json`) · เพิ่มคำแปลใหม่: แก้ `src/i18n/zh-Hant.json` แล้ว `npm run i18n`
 - **2026-10-31 (แอดมิน: Notify me + เก็บกวาด)** หน้า `/admin/notify` (เมนู Catalog): การ์ดสรุป 3 ใบ (คนที่รอ / สินค้าที่มีคำขอ / กลับมามีของแต่ยังมีคนรอ) + ตารางเรียงตามคนรอมากสุด, ป้าย Sold out / Back in stock, ลิงก์ไปแก้สต็อก · นับคนเท่านั้น (ไม่แสดงตัวตน) · ไม่มี migration · ลบสินค้าทดสอบ "E2E Glow Serum" ออกจาก dev DB → e2e ค้นหากลับมาผ่านครบ (32/0) · e2e `adminnotify.mjs` 8/0 + notify 16 ผ่านเหมือนเดิม
   - **Ceiling:** ไม่มีรายชื่อ/เบอร์ผู้รอ และส่งข้อความไม่ได้ (รอผู้ให้บริการ SMS/LINE OA) · เช็กลิสต์ production: ไม่ต้องลบ "E2E Glow Serum" แล้ว
+- **2026-10-31 (e2e เข้า repo)** ย้ายชุดทดสอบเบราว์เซอร์จากโฟลเดอร์ชั่วคราวเข้า `e2e/` (cart, checkout, orders, fav, catalog, search, reviews, selfrev, notify, addon, cancel, returns, adminnotify, i18n 1–4) + `e2e/run.sh [ชื่อ…]` (ล้าง rate limit/คืนสต็อกลิปบาล์มก่อนแต่ละชุด) + `e2e/README.md` · เพิ่ม `playwright` เป็น devDependency · ภาพหน้าจอไป `e2e/out/` (gitignored) · ใช้กับ dev server + dev DB เท่านั้น ไม่รวมใน `npm test` · หมายเหตุ: `orders.mjs` ล้างออเดอร์ของลูกค้า dev และตั้งสต็อกเอง — หลังรันให้คืนสต็อกชุดเดิม (1:20, 2:15, 3:0, 4:30, 5:0, 6:100, 7:12, 8:39, 9:25, 10:3)
 - **กติกา commit:** ผู้ใช้สั่ง (2026-10-31) ให้ commit ทุกครั้งที่ทำงานเสร็จหนึ่งชิ้น — repo อยู่ที่ `website/` (commit แรก = baseline งานทั้งหมดก่อนหน้า)
 
 ## Return flow (คืนสินค้า) ✅
