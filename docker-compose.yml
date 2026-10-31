@@ -1,0 +1,49 @@
+# Production on the VPS: `docker compose up -d --build`
+# Local dev: `docker compose up -d db` then `npm run dev`
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: app
+    volumes: [pgdata:/var/lib/postgresql]
+    ports: ["127.0.0.1:5432:5432"] # localhost only, never public
+    healthcheck:
+      test: pg_isready -U app
+      interval: 5s
+
+  migrate:
+    build: { context: ., target: builder }
+    command: npx drizzle-kit migrate
+    environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@db:5432/app
+    depends_on: { db: { condition: service_healthy } }
+    profiles: [prod]
+
+  app:
+    build: { context: ., args: { NEXT_PUBLIC_LINE_LOGIN: "${NEXT_PUBLIC_LINE_LOGIN:-}" } }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@db:5432/app
+      UPLOAD_DIR: /data/uploads
+    volumes: [uploads:/data/uploads] # admin-uploaded images; scripts/backup.sh archives this too
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    profiles: [prod]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set in .env}
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy:/data]
+    depends_on: [app]
+    profiles: [prod]
+
+volumes:
+  pgdata:
+  caddy:
+  uploads:

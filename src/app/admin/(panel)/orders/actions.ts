@@ -1,0 +1,53 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/admin-auth";
+import { cancelOrder, decideReturn, markRefundDone, moveOrder, receiveReturn, setNote, setTracking, type Result } from "@/lib/order-admin";
+import { FLOW, ORDER_NUMBER } from "@/lib/order-flow";
+
+// Every action: requireAdmin() first (actions can be called directly, the layout guard doesn't cover them), then Zod.
+const Number_ = z.string().regex(ORDER_NUMBER);
+const done = (r: Result): Result => { if ("ok" in r) revalidatePath("/admin", "layout"); return r; };
+const bad: Result = { error: "Invalid request" };
+
+export async function setStatusAction(number: unknown, to: unknown): Promise<Result> {
+  await requireAdmin();
+  const p = z.object({ n: Number_, to: z.enum(FLOW) }).safeParse({ n: number, to });
+  return p.success ? done(await moveOrder(p.data.n, p.data.to)) : bad;
+}
+
+export async function cancelOrderAction(number: unknown): Promise<Result> {
+  await requireAdmin();
+  const n = Number_.safeParse(number);
+  return n.success ? done(await cancelOrder(n.data)) : bad;
+}
+
+export async function saveTrackingAction(number: unknown, value: unknown): Promise<Result> {
+  await requireAdmin();
+  const p = z.object({ n: Number_, v: z.string().trim().max(40).regex(/^[A-Za-z0-9 -]*$/, "Use letters, numbers, spaces and dashes only") }).safeParse({ n: number, v: value });
+  return p.success ? done(await setTracking(p.data.n, p.data.v || null)) : { error: p.error.issues[0]?.message ?? "Invalid tracking number" };
+}
+
+export async function saveNoteAction(number: unknown, text: unknown): Promise<Result> {
+  await requireAdmin();
+  const p = z.object({ n: Number_, t: z.string().trim().max(2000) }).safeParse({ n: number, t: text });
+  return p.success ? done(await setNote(p.data.n, p.data.t || null)) : bad;
+}
+
+export async function markRefundDoneAction(number: unknown): Promise<Result> {
+  await requireAdmin();
+  const n = Number_.safeParse(number);
+  return n.success ? done(await markRefundDone(n.data)) : bad;
+}
+
+export async function decideReturnAction(number: unknown, approve: unknown, note: unknown): Promise<Result> {
+  await requireAdmin();
+  const p = z.object({ n: Number_, a: z.boolean(), t: z.string().trim().max(1000) }).safeParse({ n: number, a: approve, t: note });
+  return p.success ? done(await decideReturn(p.data.n, p.data.a, p.data.t)) : bad;
+}
+
+export async function receiveReturnAction(number: unknown, putBackInStock: unknown): Promise<Result> {
+  await requireAdmin();
+  const p = z.object({ n: Number_, s: z.boolean() }).safeParse({ n: number, s: putBackInStock });
+  return p.success ? done(await receiveReturn(p.data.n, p.data.s)) : bad;
+}
