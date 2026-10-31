@@ -53,7 +53,7 @@ for (const n of ["9LRETARR1", "9LRETARR2", "9LRETARR3"]) {
 }
 await p.goto(B + "/member/orders"); await p.waitForLoadState("networkidle");
 ok((await p.locator("text=Return requested. We'll reply soon.").count()) >= 3, "customer sees 'requested'");
-ok((await p.locator("text=Request a return").count()) === 0, "no second request offered");
+ok((await card("9LRETARR1").locator("text=Request a return").count()) === 0, "no second request offered"); // scoped: the dev customer may own other arrived orders
 
 // --- admin
 const a = await b.newPage({ viewport: { width: 1440, height: 1000 } });
