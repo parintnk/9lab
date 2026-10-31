@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { order } from "@/db/schema";
 import { encrypt, sha, decryptHex, hashOk } from "./newebpay";
 import { canMove } from "./order-flow";
+import { record } from "./record";
 import { createShipmentParams, getShipmentNoParams, lgsErrorText, parseShipmentNo, parseStatusPush, parseStoreReturn, printLabelParams, statusEffect, storeMapParams } from "./logistics-core";
 
 // NewebPay logistics (7-ELEVEN pickup). OFF unless NEWEBPAY_LOGISTICS=1: then the old CVSCOM flow (store picked on the payment page) stays.
@@ -25,7 +26,7 @@ export function storeMapForm(token: string, returnUrl: string) {
 export function readStoreReturn(form: FormData) {
   const enc = String(form.get("EncryptData") ?? form.get("EncryptData_") ?? ""), hash = String(form.get("HashData") ?? form.get("HashData_") ?? "");
   if (!enc || !hash || !hashOk(enc, hash)) return null;
-  try { return parseStoreReturn(decryptHex(enc)); } catch { return null; }
+  try { const plain = decryptHex(enc); record("logistics", "storeMap(return)", {}, plain); return parseStoreReturn(plain); } catch { return null; }
 }
 
 /** POST one logistics API call from the server. Returns the decrypted reply, or the error in words. */
@@ -38,6 +39,7 @@ async function call(api: string, params: Record<string, string | number>): Promi
     const plain = decryptHex(j.EncryptData);
     try { data = JSON.parse(plain); } catch { data = Object.fromEntries(new URLSearchParams(plain)); }
   }
+  record("logistics", api, params, { Status: j.Status, Message: j.Message, data });
   if (j.Status !== "SUCCESS") return { error: lgsErrorText(String(j.Status ?? "unknown"), j.Message) };
   return { data };
 }
@@ -89,7 +91,7 @@ export async function applyStatusPush(form: FormData): Promise<boolean> {
   const enc = String(form.get("EncryptData_") ?? form.get("EncryptData") ?? ""), hash = String(form.get("HashData_") ?? form.get("HashData") ?? "");
   const uid = String(form.get("UID_") ?? form.get("UID") ?? "");
   if (!enc || !hash || !hashOk(enc, hash) || (uid && uid !== process.env.NEWEBPAY_MERCHANT_ID)) return false;
-  let push; try { push = parseStatusPush(decryptHex(enc)); } catch { return false; }
+  let push; try { const plain = decryptHex(enc); record("logistics", "statusPush", {}, plain); push = parseStatusPush(plain); } catch { return false; }
   if (!push) return false;
   await db.transaction(async (tx) => {
     const [o] = await tx.select().from(order).where(eq(order.number, push.number)).for("update");

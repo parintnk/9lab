@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { order, orderItem } from "@/db/schema";
 import { buildInvoice, checkCode } from "./einvoice-core";
 import { encrypt } from "./newebpay";
+import { record } from "./record";
 
 // ezPay e-invoice issuing. OFF unless EZPAY_INVOICE_MERCHANT_ID / _HASH_KEY / _HASH_IV are set (9Lab has no account yet).
 // Test host: https://cinv.pay2go.com/API/invoice_issue (the manual still uses the old pay2go hosts: confirm with ezPay).
@@ -29,6 +30,7 @@ export async function issueInvoice(orderId: number): Promise<{ ok: true; number:
       body: new URLSearchParams({ MerchantID_: mid, PostData_: encrypt(built.fields, keys) }),
     });
     const j = (await res.json()) as { Status: string; Message?: string; Result?: string };
+    record("invoice", "invoice_issue", built.fields, j);
     if (j.Status !== "SUCCESS") return fail(o.id, `${j.Status}: ${j.Message ?? ""}`);
     const r = JSON.parse(j.Result ?? "{}") as { InvoiceNumber?: string; CheckCode?: string; InvoiceTransNo: string; MerchantID: string; MerchantOrderNo: string; RandomNum: string; TotalAmt: number };
     if (!r.InvoiceNumber) return fail(o.id, "ezPay returned no invoice number");

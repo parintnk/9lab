@@ -1,3 +1,4 @@
+import { invoiceViewUrl } from "@/lib/invoice-view";
 import { getT } from "@/i18n/server";
 import { desc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
@@ -61,6 +62,7 @@ export default async function OrdersPage() {
               <div className="flex flex-col border-t border-[#eee]">
                 <div className="flex flex-col gap-1.5 border-b border-[#eee] p-3.5 text-[13px]">
                   <p className="flex justify-between"><span className="text-[#777]">{t("Payment")}</span><span>{t(PAID_VIA[o.paymentMethod ?? ""] ?? o.paymentMethod ?? "–")}</span></p>
+                  {o.invoiceNumber && <p className="flex justify-between"><span className="text-[#777]">{t("E-invoice")}</span><span>{o.invoiceNumber}{invoiceViewUrl(o.invoiceNumber) && <> · <a href={invoiceViewUrl(o.invoiceNumber)!} target="_blank" rel="noreferrer" className="underline">{t("View invoice")}</a></>}</span></p>}
                   <p className="flex justify-between"><span className="text-[#777]">{t("Total")}</span><b>{nt(o.total)}</b></p>
                   {o.logisticsNo && <p className="flex justify-between"><span className="text-[#777]">{t("Tracking no.")}</span><span>{o.logisticsNo}</span></p>}
                 </div>

@@ -13,7 +13,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "db:seed": "docker compose exec -T db psql -U app -v ON_ERROR_STOP=1 < scripts/seed.sql",
     "admin:create": "node --env-file=.env scripts/create-admin.ts",
-    "db:seed:demo": "docker compose exec -T db psql -U app -v ON_ERROR_STOP=1 < scripts/seed-demo.sql"
+    "db:seed:demo": "docker compose exec -T db psql -U app -v ON_ERROR_STOP=1 < scripts/seed-demo.sql",
+    "mock:newebpay": "node scripts/mock-newebpay.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

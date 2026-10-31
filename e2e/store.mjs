@@ -1,7 +1,6 @@
 // 7-ELEVEN store picker e2e (logistics phase 1): second dev server (:3100, NEWEBPAY_LOGISTICS=1) + a mock NewebPay store map (:3198).
 import { execSync, spawn } from "node:child_process";
 import { createCipheriv, createDecipheriv } from "node:crypto";
-import http from "node:http";
 import { cpSync, mkdirSync, openSync, rmSync } from "node:fs";
 import { chromium } from "playwright";
 const W = process.cwd(); process.loadEnvFile(W + "/.env");
@@ -12,16 +11,11 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const enc = (o) => { const c = createCipheriv("aes-256-cbc", K, IV); return c.update(JSON.stringify(o), "utf8", "hex") + c.final("hex"); };
 const dec = (h) => { const d = createDecipheriv("aes-256-cbc", K, IV); return Object.fromEntries(new URLSearchParams(d.update(h, "hex", "utf8") + d.final("utf8"))); };
 
-// mock store map: shows nothing, immediately posts the chosen store back to ReturnURL (what NewebPay's map page does after the click)
-let lastReq = null;
-const mock = http.createServer((req, res) => {
-  let b = ""; req.on("data", (d) => (b += d)); req.on("end", () => {
-    const p = new URLSearchParams(b); lastReq = { fields: Object.fromEntries(p), plain: dec(p.get("EncryptData_")) };
-    const e = enc({ LgsType: "C2C", ShipType: "1", MerchantOrderNo: lastReq.plain.MerchantOrderNo, StoreName: lastReq.plain.MerchantOrderNo.startsWith("M") ? "Profile Test Store" : "Zhongxiao Test Store", StoreTel: "02-2345-6789", StoreAddr: lastReq.plain.MerchantOrderNo.startsWith("M") ? "Kaohsiung City Lingya Dist. Test Rd. 9" : "Taipei City Zhongzheng Dist. Zhongxiao E. Rd. 1", StoreID: lastReq.plain.MerchantOrderNo.startsWith("M") ? "999001" : "131386", ExtraData: "" });
-    res.setHeader("content-type", "text/html");
-    res.end(`<form id=f method=post action="${lastReq.plain.ReturnURL}"><input name=Status value=SUCCESS><input name=Message value=ok><input name=EncryptData value="${e}"><input name=HashData value="${sha(e)}"><input name=UID value="${process.env.NEWEBPAY_MERCHANT_ID}"><input name=Version value=1.0></form><script>f.submit()</script>`);
-  });
-}).listen(3198);
+// the shared sandbox (scripts/mock-newebpay.mjs) plays NewebPay's store map: the test clicks a store like a shopper would
+const { createMock } = await import(W + "/scripts/mock-newebpay.mjs");
+const mock = createMock({ port: 3198, quiet: true }); await mock.listen();
+const lastMap = () => mock.state.calls.filter((c) => c.api === "storeMap").at(-1);
+const pick = async (p, id, back) => { await p.waitForURL("http://localhost:3198/API/Logistic/storeMap", { timeout: 15000 }); await p.click(`[data-store="${id}"] button`); await p.waitForURL(back, { timeout: 15000 }); await p.waitForTimeout(1200); };
 
 const D = W + "/../.e2e-copy";
 rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true });
@@ -29,7 +23,7 @@ for (const x of ["src", "public", "drizzle", "package.json", "next.config.ts", "
 execSync(`cp -al "${W}/node_modules" "${D}/node_modules"`, { stdio: "ignore" }); mkdirSync(D + "/uploads", { recursive: true });
 const srv = spawn("npx", ["next", "dev", "-p", "3100"], { cwd: D, env: { ...process.env, BETTER_AUTH_URL: "http://localhost:3100", NEWEBPAY_LOGISTICS: "1", NEWEBPAY_LOGISTICS_URL: "http://localhost:3198/API/Logistic" }, stdio: ["ignore", openSync(process.env.E2E_LOG ?? "/dev/null", "w"), openSync(process.env.E2E_LOG ?? "/dev/null", "a")] });
 const ME = `(select id from "user" where phone_number='+886987654321')`;
-const done = async (b) => { await b?.close(); srv.kill("SIGTERM"); mock.close(); rmSync(D, { recursive: true, force: true });
+const done = async (b) => { await b?.close(); srv.kill("SIGTERM"); await mock.close(); rmSync(D, { recursive: true, force: true });
   sql(`delete from user_coupon where order_id in (select id from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'); delete from order_item where order_id in (select id from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'); delete from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'; delete from cart_item where user_id=${ME}; update "user" set default_store_id=null, default_store_name=null where phone_number='+886987654321'`);
   console.log(`pass ${pass} fail ${fail}`); process.exit(fail ? 1 : 0); };
 process.on("uncaughtException", (e) => { console.log("CRASH:", String(e.message).split("\n")[0]); done(); }); // never leave the second server running
@@ -50,10 +44,10 @@ await p.click("text=7-ELEVEN store pickup"); await p.fill("#recipientName", "Che
 ok((await p.textContent("main")).includes("not selected"), "strip says not selected");
 if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/store-1.png` });
 ok(await p.locator("button:has-text('Continue')").isDisabled(), "Continue disabled without a store");
-await p.click("text=Choose store →"); await p.waitForURL(`${B}/checkout`, { timeout: 15000 }); await p.waitForTimeout(1200);
-ok(lastReq?.plain.LgsType === "C2C" && lastReq?.plain.ShipType === "1" && lastReq?.plain.ReturnURL === `${B}/api/newebpay/store`, "store map request fields: " + JSON.stringify(lastReq?.plain));
-ok(lastReq?.fields.UID_ === process.env.NEWEBPAY_MERCHANT_ID && lastReq?.fields.HashData_ === sha(lastReq?.fields.EncryptData_), "UID and hash on the request");
-ok((await p.textContent("main")).includes("Zhongxiao Test Store #131386"), "strip shows the chosen store");
+await p.click("text=Choose store →"); await pick(p, "131386", `${B}/checkout`);
+ok(lastMap()?.plain.LgsType === "C2C" && lastMap()?.plain.ShipType === "1" && lastMap()?.plain.ReturnURL === `${B}/api/newebpay/store`, "store map request fields: " + JSON.stringify(lastMap()?.plain));
+ok(lastMap()?.fields.UID_ === process.env.NEWEBPAY_MERCHANT_ID && lastMap()?.hashOk, "UID and hash on the request");
+ok((await p.textContent("main")).includes("示範忠孝門市 #131386"), "strip shows the chosen store");
 if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/store-2.png` });
 ok((await p.inputValue("#recipientName")) === "Chen Mei-Ling", "typed name restored after the trip");
 ok(await p.locator("button:has-text('Continue')").isEnabled(), "Continue enabled with a store");
@@ -75,25 +69,25 @@ await p.goto(B + "/checkout"); await p.waitForTimeout(1200); await p.click("text
 await p.click("button:has-text('Continue')"); await p.waitForURL(/step=info/); await p.fill("#email", "mei@example.com"); await p.check("[name=terms]");
 await p.click("button:has-text('Place order')"); await p.waitForSelector("text=fake NewebPay");
 const row = sql(`select store_id||'|'||store_name||'|'||address from "order" where user_id=${ME} order by id desc limit 1`);
-ok(row === "131386|Zhongxiao Test Store|Taipei City Zhongzheng Dist. Zhongxiao E. Rd. 1", "order has the store: " + row);
+ok(row === "131386|示範忠孝門市|臺北市中正區忠孝東路一段1號", "order has the store: " + row);
 const mpg = (() => { const d = createDecipheriv("aes-256-cbc", K, IV); return Object.fromEntries(new URLSearchParams(d.update(gw.get("TradeInfo"), "hex", "utf8") + d.final("utf8"))); })();
 ok(!("CVSCOM" in mpg), "payment request has no CVSCOM when the picker is on");
-ok(sql(`select default_store_name from "user" where phone_number='+886987654321'`) === "Zhongxiao Test Store", "first store saved as the member's default");
+ok(sql(`select default_store_name from "user" where phone_number='+886987654321'`) === "示範忠孝門市", "first store saved as the member's default");
 ok(!(await p.context().cookies()).some((c) => c.name === "9lab_store"), "store cookie cleared after the order");
 // default store: next visit has it preselected, and an order without a fresh pick uses it (address included)
 await addCream(); await p.goto(B + "/checkout"); await p.waitForTimeout(1200); await p.click("text=7-ELEVEN store pickup");
-ok((await p.textContent("main")).includes("Zhongxiao Test Store #131386") && !(await p.textContent("main")).includes("not selected"), "default store is preselected at checkout");
+ok((await p.textContent("main")).includes("示範忠孝門市 #131386") && !(await p.textContent("main")).includes("not selected"), "default store is preselected at checkout");
 ok(await p.locator("button:has-text('Continue')").isEnabled(), "Continue enabled with the default store");
 await p.fill("#recipientName", "Chen Mei-Ling"); await p.click("button:has-text('Continue')"); await p.waitForURL(/step=info/); await p.fill("#email", "mei@example.com"); await p.check("[name=terms]");
 await p.click("button:has-text('Place order')"); await p.waitForSelector("text=fake NewebPay");
-ok(sql(`select store_id||'|'||address from "order" where user_id=${ME} order by id desc limit 1`) === "131386|Taipei City Zhongzheng Dist. Zhongxiao E. Rd. 1", "second order used the default store and its address");
+ok(sql(`select store_id||'|'||address from "order" where user_id=${ME} order by id desc limit 1`) === "131386|臺北市中正區忠孝東路一段1號", "second order used the default store and its address");
 // profile: Change store
 await p.goto(B + "/member"); await p.waitForTimeout(1000);
-ok((await p.textContent("main")).includes("Zhongxiao Test Store #131386"), "profile shows the default store");
-await p.click("text=Change store →"); await p.waitForURL(`${B}/member`, { timeout: 15000 }); await p.waitForTimeout(1200);
-ok(/^M/.test(lastReq?.plain.MerchantOrderNo ?? ""), "profile flow uses a member token: " + lastReq?.plain.MerchantOrderNo);
-ok(sql(`select default_store_id||'|'||default_store_name||'|'||default_store_addr from "user" where phone_number='+886987654321'`) === "999001|Profile Test Store|Kaohsiung City Lingya Dist. Test Rd. 9", "default store changed from the profile");
-ok((await p.textContent("main")).includes("Profile Test Store #999001"), "profile shows the new default store");
+ok((await p.textContent("main")).includes("示範忠孝門市 #131386"), "profile shows the default store");
+await p.click("text=Change store →"); await pick(p, "420987", `${B}/member`);
+ok(/^M/.test(lastMap()?.plain.MerchantOrderNo ?? ""), "profile flow uses a member token: " + lastMap()?.plain.MerchantOrderNo);
+ok(sql(`select default_store_id||'|'||default_store_name||'|'||default_store_addr from "user" where phone_number='+886987654321'`) === "420987|示範高雄中正門市|高雄市苓雅區中正一路400號", "default store changed from the profile");
+ok((await p.textContent("main")).includes("示範高雄中正門市 #420987"), "profile shows the new default store");
 ok(!(await p.context().cookies()).some((c) => c.name === "9lab_store"), "store cookie cleared after saving the default");
 // the default-store route needs a signed-in member and a signed cookie
 const anon = await fetch(`${B}/api/member/default-store`, { redirect: "manual" });

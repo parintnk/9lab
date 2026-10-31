@@ -1,7 +1,6 @@
 // Logistics phase 2 e2e: shipment on paid orders, 1114 retry, label printing. Second dev server (:3100, NEWEBPAY_LOGISTICS=1) + mock NewebPay logistics (:3198).
 import { execSync, spawn } from "node:child_process";
-import { createCipheriv, createDecipheriv } from "node:crypto";
-import http from "node:http";
+import { createCipheriv } from "node:crypto";
 import { cpSync, mkdirSync, openSync, rmSync } from "node:fs";
 import { chromium } from "playwright";
 const W = process.cwd(); process.loadEnvFile(W + "/.env");
@@ -10,23 +9,13 @@ const sql = (q) => execSync(`docker exec -i $(docker ps -qf name=db) psql -U app
 const K = process.env.NEWEBPAY_HASH_KEY, IV = process.env.NEWEBPAY_HASH_IV, MID = process.env.NEWEBPAY_MERCHANT_ID;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 const enc = (o) => { const c = createCipheriv("aes-256-cbc", K, IV); const t = c.update(JSON.stringify(o), "utf8", "hex") + c.final("hex"); return t; };
-const dec = (h) => { const d = createDecipheriv("aes-256-cbc", K, IV); return Object.fromEntries(new URLSearchParams(d.update(h, "hex", "utf8") + d.final("utf8"))); };
 
-let mode = "ok"; const calls = [];
-const mock = http.createServer((req, res) => {
-  let b = ""; req.on("data", (d) => (b += d)); req.on("end", () => {
-    const api = req.url.split("/").pop(); const p = new URLSearchParams(b);
-    const rec = { api, fields: Object.fromEntries(p), plain: p.get("EncryptData_") ? dec(p.get("EncryptData_")) : {}, hashOk: p.get("HashData_") === sha(p.get("EncryptData_") ?? "") };
-    calls.push(rec);
-    if (api === "printLabel") { res.setHeader("content-type", "text/html"); return res.end("<h1>fake label sheet</h1>"); }
-    res.setHeader("content-type", "application/json");
-    const reply = (status, message, data) => { const e = data ? enc(data) : undefined; res.end(JSON.stringify({ Status: status, Message: message, UID: MID, Version: "1.0", ...(e && { EncryptData: e, HashData: mode === "badhash" ? "0".repeat(64) : sha(e) }) })); };
-    if (mode === "1114") return reply("1114", "預付費用餘額不足");
-    if (api === "createShipment") return reply("SUCCESS", "ok", { MerchantID: MID, Amt: Number(rec.plain.Amt), MerchantOrderNo: rec.plain.MerchantOrderNo, TradeNo: "T1", LgsType: rec.plain.LgsType, ShipType: rec.plain.ShipType, StoreID: rec.plain.StoreID, TradeType: 3 });
-    if (api === "getShipmentNo") { const n = JSON.parse(rec.plain.MerchantOrderNo); return reply("SUCCESS", "ok", { SUCCESS: n.map((x) => ({ MerchantOrderNo: x, LgsNo: "C2C" + x.slice(-6), StorePrintNo: "K1234567890", ShipType: "1", LgsType: "C2C", ErrorCode: "SUCCESS" })), ERROR: [] }); }
-    reply("2100", "unknown api");
-  });
-}).listen(3198);
+// the shared sandbox (scripts/mock-newebpay.mjs) plays NewebPay's logistics API
+const { createMock } = await import(W + "/scripts/mock-newebpay.mjs");
+const mock = createMock({ port: 3198, quiet: true }); await mock.listen();
+const calls = mock.state.calls;
+let mode = "ok"; // "ok" | "1114" | "badhash"
+const setMode = (m) => { mode = m; mock.state.modes.prepaid = m === "1114"; mock.state.modes.badhash = m === "badhash"; };
 
 const D = W + "/../.e2e-copy";
 rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true });
@@ -36,7 +25,7 @@ const log = openSync(process.env.E2E_LOG ?? "/dev/null", "w");
 const srv = spawn("npx", ["next", "dev", "-p", "3100"], { cwd: D, env: { ...process.env, BETTER_AUTH_URL: "http://localhost:3100", NEWEBPAY_LOGISTICS: "1", NEWEBPAY_LOGISTICS_URL: "http://localhost:3198/API/Logistic" }, stdio: ["ignore", log, log] });
 const clean = () => sql(`delete from points_ledger where order_id in (select id from "order" where number like '9LLGS%'); delete from order_item where order_id in (select id from "order" where number like '9LLGS%'); delete from "order" where number like '9LLGS%'`);
 let b;
-const done = async () => { await b?.close(); srv.kill("SIGTERM"); mock.close(); rmSync(D, { recursive: true, force: true }); clean(); sql("delete from admin_login_attempt; delete from admin_session"); console.log(`pass ${pass} fail ${fail}`); process.exit(fail ? 1 : 0); };
+const done = async () => { await b?.close(); srv.kill("SIGTERM"); await mock.close(); rmSync(D, { recursive: true, force: true }); clean(); sql("delete from admin_login_attempt; delete from admin_session"); console.log(`pass ${pass} fail ${fail}`); process.exit(fail ? 1 : 0); };
 process.on("uncaughtException", (e) => { console.log("CRASH:", String(e.message).split("\n")[0]); done(); });
 for (let i = 0; i < 90; i++) { try { if ((await fetch("http://localhost:3100/login")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 1000)); }
 
@@ -58,10 +47,10 @@ await pay("9LLGS0001"); ok(calls.filter((c) => c.api === "createShipment").lengt
 // 2. home delivery → no shipment
 const n0 = calls.length; mk("9LLGS0002", "home", false); await pay("9LLGS0002"); ok(calls.length === n0 && col("9LLGS0002", "logistics_status") === "", "home delivery: no shipment call");
 // 3. prepaid balance empty (1114) → order still paid, error saved
-mode = "1114"; mk("9LLGS0003"); await pay("9LLGS0003");
+setMode("1114"); mk("9LLGS0003"); await pay("9LLGS0003");
 ok(col("9LLGS0003", "status") === "paid" && col("9LLGS0003", "logistics_status") === "" && /^1114: Prepaid balance/.test(col("9LLGS0003", "logistics_error")), "1114 saved: " + col("9LLGS0003", "logistics_error"));
 // 4. forged reply (bad hash) → rejected
-mode = "badhash"; mk("9LLGS0004"); await pay("9LLGS0004"); ok(/hash check/.test(col("9LLGS0004", "logistics_error")) && col("9LLGS0004", "logistics_status") === "", "reply with a wrong hash rejected");
+setMode("badhash"); mk("9LLGS0004"); await pay("9LLGS0004"); ok(/hash check/.test(col("9LLGS0004", "logistics_error")) && col("9LLGS0004", "logistics_status") === "", "reply with a wrong hash rejected");
 
 // 5. status pushes from NewebPay (phase 3)
 const push = (n, retId, text, at, over = {}) => { const e = enc({ LgsType: "C2C", MerchantOrderNo: n, LgsNo: "C2CGS0001", TradeType: 3, ShipType: 1, RetId: retId, RetString: text, EventTime: at }); return fetch("http://localhost:3100/api/newebpay/logistics", { method: "POST", body: new URLSearchParams({ UID_: MID, EncryptData_: e, HashData_: sha(e), Version_: "1.0", ...over }) }); };
@@ -94,7 +83,7 @@ await a.goto("http://localhost:3100/admin/login"); await a.fill("#email", "admin
 await a.goto("http://localhost:3100/admin", { timeout: 90000 }); await a.waitForTimeout(1500);
 ok((await a.textContent("main")).includes("prepaid balance is empty"), "dashboard alert for the empty prepaid balance");
 ok((await a.textContent("main")).includes("need your attention") || (await a.textContent("main")).includes("needs your attention"), "dashboard alert for a parcel problem");
-mode = "ok";
+setMode("ok");
 await a.goto("http://localhost:3100/admin/orders/9LLGS0003", { timeout: 90000 }); await a.waitForSelector("text=Parcel (NewebPay logistics)");
 ok((await a.textContent("main")).includes("1114"), "order page shows the error");
 await a.click("button:has-text('Create shipment')"); await a.waitForSelector("button:has-text('Print label')", { timeout: 20000 });
@@ -106,9 +95,9 @@ const newCalls = calls.slice(before);
 const g = newCalls.find((c) => c.api === "getShipmentNo"), pl = newCalls.find((c) => c.api === "printLabel");
 ok(g && JSON.parse(g.plain.MerchantOrderNo)[0] === "9LLGS0003", "getShipmentNo asked for this order");
 ok(pl && pl.hashOk && JSON.parse(pl.plain.MerchantOrderNo)[0] === "9LLGS0003" && pl.plain.LgsType === "C2C" && pl.plain.ShipType === "1", "printLabel form posted with the right fields: " + JSON.stringify(pl?.plain));
-ok((await popup.textContent("body")).includes("fake label sheet"), "label opened in a new tab");
-ok(col("9LLGS0003", "logistics_no") === "C2CGS0003" && col("9LLGS0003", "logistics_print_no") === "K1234567890", "shipping no. and kiosk code saved");
-await a.reload(); await a.waitForSelector("text=Kiosk print code"); ok((await a.textContent("main")).includes("K1234567890"), "order page shows the kiosk print code");
+ok((await popup.textContent("body")).includes("SAMPLE") && (await popup.textContent("body")).includes("9LLGS0003"), "label opened in a new tab");
+ok(col("9LLGS0003", "logistics_no") === mock.state.shipments.get("9LLGS0003").lgsNo && /^\d{10}$/.test(col("9LLGS0003", "logistics_print_no")), "shipping no. and kiosk code saved");
+await a.reload(); await a.waitForSelector("text=Kiosk print code"); ok((await a.textContent("main")).includes(mock.state.shipments.get("9LLGS0003").printNo), "order page shows the kiosk print code");
 // not shown for a home-delivery order
 await a.goto("http://localhost:3100/admin/orders/9LLGS0002", { timeout: 90000 }); await a.waitForTimeout(800); ok(!(await a.textContent("main")).includes("Parcel (NewebPay logistics)"), "no parcel card on a home-delivery order");
 console.log("errors:", errs); await done();

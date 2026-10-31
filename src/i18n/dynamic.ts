@@ -25,6 +25,6 @@ export const DYNAMIC = [
   "Enter a coupon code", "Invalid coupon", "Sign in first", "Sign in to use a coupon", "This code isn't valid or has expired",
   "This coupon can't be claimed any more", "This coupon can't be used", "This coupon has expired", "This coupon isn't in your wallet or was already used",
   "You've already used this coupon", "The free gift is out of stock", "That coupon isn't available. Remove it and try again.", "That coupon was just used. Remove it and try again.",
-  "Please accept the terms", "Please choose your pickup store first.", "Store pickup is limited to NT$20,000 per order. Choose home delivery or split the order.", "Please check the highlighted fields", "Your cart is empty", "Order total must be above NT$0",
+  "Please accept the terms", "Paper invoice", "Please choose your pickup store first.", "Store pickup is limited to NT$20,000 per order. Choose home delivery or split the order.", "Please check the highlighted fields", "Your cart is empty", "Order total must be above NT$0",
   "Some items sold out or changed. We've updated your cart — please check the total and try again.",
 ] as const;

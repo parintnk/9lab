@@ -1,3 +1,4 @@
+import { invoiceChoice, invoiceViewUrl } from "@/lib/invoice-view";
 import { getT } from "@/i18n/server";
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
@@ -56,6 +57,13 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
           <h2 className="text-[11px] font-semibold tracking-[.14em] text-[#666]">{t("ORDER")}</h2>
           <p className={row}><span className={label}>{t("Date")}</span><span className={val}>{o.createdAt.toLocaleString("sv-SE", { timeZone: "Asia/Taipei" }).slice(0, 10)}</span></p>
           <p className={row}><span className={label}>{t("Payment")}</span><span className={val}>{t(PAID_VIA[o.paymentMethod ?? ""] ?? o.paymentMethod ?? "")}{waiting && ` · ${t("pending")}`}</span></p>
+          {!waiting && (() => {
+            const [choice, detail] = invoiceChoice(o); const url = invoiceViewUrl(o.invoiceNumber);
+            return (
+              <p className={row}><span className={label}>{t("E-invoice")}</span>
+                <span className={val}>{o.invoiceNumber ? <b>{o.invoiceNumber}</b> : t("To be issued")} · {t(choice)}{detail && ` ${detail}`}{url && <> · <a href={url} target="_blank" rel="noreferrer" className="underline">{t("View invoice")}</a></>}</span></p>
+            );
+          })()}
           <p className={row}><span className={label}>{t("Items")}</span><span className={val}>{items.map((i) => `${i.name} ×${i.qty}`).join(", ")}</span></p>
           <p className={row}><span className={label}>{t("Shipping")}</span><span className={val}>{o.shippingFee ? nt(o.shippingFee) : t("Free")}</span></p>
           <p className={`${row} font-bold`}><span className={label.replace("text-[#777]", "")}>{t("Total")}</span><span className={val}>{nt(o.total)}</span></p>
