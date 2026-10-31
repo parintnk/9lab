@@ -8,6 +8,7 @@ import { HeartButton } from "../../heart-button";
 import { BuyBox } from "./buy-box";
 import { ProductGallery } from "./product-gallery";
 import { Reviews } from "./reviews";
+import { TrackView } from "./track-view";
 
 // WF 1.3 · product page
 export default async function ProductPage({ params, searchParams }: PageProps<"/products/[slug]">) {
@@ -21,6 +22,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
   return (
     <main className="mx-auto w-full max-w-5xl md:grid md:grid-cols-2 md:gap-10 md:px-5 md:py-8">
+      <TrackView productId={p.id} />
       <ProductGallery images={p.images} alt={p.name} />
       <div className="px-5 py-5 md:px-0">
         <div className="flex items-start justify-between gap-3">

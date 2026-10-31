@@ -75,6 +75,28 @@ export async function createReview(userId: string, productId: number, input: { r
   return r.length ? { ok: true } : { error: "You've already reviewed this product" };
 }
 
+export type MyReview = { rating: number; body: string; photos: string[] };
+export async function myReview(userId: string | null, productId: number): Promise<MyReview | null> {
+  if (!userId) return null;
+  const [r] = await db.select({ rating: review.rating, body: review.body, photos: review.photos }).from(review).where(and(eq(review.userId, userId), eq(review.productId, productId)));
+  return r ?? null;
+}
+
+/** Edit your own review (same rules as writing one). Hidden stays hidden: an edit can't un-hide what the shop hid. */
+export async function updateReview(userId: string, productId: number, input: { rating: unknown; body: string; photos: string[] }): Promise<Res> {
+  const bad = reviewProblem(input, isUploadUrl);
+  if (bad) return { error: bad };
+  const r = await db.update(review).set({ rating: input.rating as number, body: input.body.trim(), photos: input.photos })
+    .where(and(eq(review.userId, userId), eq(review.productId, productId))).returning({ id: review.id });
+  return r.length ? { ok: true } : { error: "Review not found" };
+}
+
+/** Delete your own review; you can write a new one afterwards. */
+export async function deleteOwnReview(userId: string, productId: number): Promise<Res> {
+  const r = await db.delete(review).where(and(eq(review.userId, userId), eq(review.productId, productId))).returning({ id: review.id });
+  return r.length ? { ok: true } : { error: "Review not found" };
+}
+
 export async function setReviewHidden(id: number, hidden: boolean) {
   await db.update(review).set({ hidden }).where(eq(review.id, id));
 }

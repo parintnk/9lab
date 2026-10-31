@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { listReviews, productRating, reviewAccess } from "@/lib/review-db";
+import { listReviews, myReview, productRating, reviewAccess } from "@/lib/review-db";
 import { stars, type ReviewQuery, REVIEW } from "@/lib/review-core";
 import { currentUserId } from "@/lib/session";
-import { WriteReview } from "./write-review";
+import { DeleteReview, WriteReview } from "./write-review";
 
 const date = (d: Date) => new Date(d.getTime() + 8 * 3600_000).toISOString().slice(0, 10); // Taipei
 
 // WF 1.3 · reviews. Filter and "View more" are plain GET links/forms: the URL is the state.
 export async function Reviews({ productId, slug, q }: { productId: number; slug: string; q: ReviewQuery }) {
   const uid = await currentUserId();
-  const [summary, { rows, total }, access] = await Promise.all([productRating(productId), listReviews(productId, q), reviewAccess(uid, productId)]);
+  const [summary, { rows, total }, access, mine] = await Promise.all([productRating(productId), listReviews(productId, q), reviewAccess(uid, productId), myReview(uid, productId)]);
   const more = `/products/${slug}?${new URLSearchParams({ ...(q.stars ? { stars: String(q.stars) } : {}), ...(q.photos ? { photos: "1" } : {}), rsort: q.sort, n: String(q.n + REVIEW.page) })}#reviews`;
   const field = "h-9 rounded border border-neutral-300 px-2 text-sm";
 
@@ -26,7 +26,7 @@ export async function Reviews({ productId, slug, q }: { productId: number; slug:
           {access === "ok" && <WriteReview productId={productId} />}
           {access === "login" && <Link href={`/login?next=/products/${slug}`} className="underline">Sign in to write a review</Link>}
           {access === "not_bought" && <p className="text-neutral-500">Only customers who bought this can write a review.</p>}
-          {access === "done" && <p className="text-neutral-500">Thanks for reviewing this product.</p>}
+          {access === "done" && mine && <><WriteReview productId={productId} initial={mine} /><DeleteReview productId={productId} /></>}
         </div>
       </div>
 

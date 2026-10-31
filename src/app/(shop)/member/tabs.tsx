@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const TABS = [["/member", "Profile"], ["/member/favorites", "My favorite"], ["/member/coupons", "My coupon"], ["/member/orders", "Orders"]] as const;
+const TABS = [["/member", "Profile"], ["/member/favorites", "My favorite"], ["/member/history", "Browsing history"], ["/member/coupons", "My coupon"], ["/member/orders", "Orders"]] as const;
 
 export function MemberTabs() {
   const path = usePathname();
