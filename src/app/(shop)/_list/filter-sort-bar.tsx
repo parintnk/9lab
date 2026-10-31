@@ -1,0 +1,78 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useT } from "@/i18n/client";
+import { SORT_LABEL, SORTS, type SearchQuery } from "@/lib/search-core";
+
+export type CatOption = { slug: string; name: string; depth: number };
+
+// Prototype 2.5 bar: [Filter] | [Sort: Best selling ⌄]. The URL is the state; Filter opens a bottom sheet (a plain GET form).
+export function FilterSortBar({ basePath, sq, cats }: { basePath: string; sq: SearchQuery; cats: CatOption[] }) {
+  const t = useT();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const active = (sq.category ? 1 : 0) + (sq.min !== null || sq.max !== null ? 1 : 0) + (sq.inStock ? 1 : 0);
+  const keep = (extra: Record<string, string>) => {
+    const p = new URLSearchParams();
+    if (sq.q) p.set("q", sq.q);
+    for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    return `${basePath}?${p}`;
+  };
+  const input = "h-11 w-full rounded-none border border-neutral-400 px-3 text-sm outline-none focus:border-neutral-900";
+
+  return (
+    <>
+      <div className="mt-4 flex h-12 border-y border-[#ddd] text-[13px]">
+        <button type="button" onClick={() => setOpen(true)} className="flex flex-1 items-center justify-center gap-1.5 border-r border-[#ddd]">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          {t("Filter")}{active > 0 && <span className="grid size-4 place-items-center rounded-full bg-neutral-900 text-[10px] text-white">{active}</span>}
+        </button>
+        <label className="relative flex flex-1 items-center justify-center">
+          {t("Sort")}: {t(SORT_LABEL[sq.sort])} ⌄
+          <select aria-label={t("Sort")} value={sq.sort} onChange={(e) => router.push(`${basePath}?${new URLSearchParams({ ...(sq.q && { q: sq.q }), ...(sq.category && { category: sq.category }), ...(sq.min !== null && { min: String(sq.min) }), ...(sq.max !== null && { max: String(sq.max) }), ...(sq.inStock && { stock: "1" }), sort: e.target.value })}`)}
+            className="absolute inset-0 cursor-pointer opacity-0">
+            {SORTS.map((s) => <option key={s} value={s}>{t(SORT_LABEL[s])}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end">
+          <button type="button" aria-label={t("Close")} onClick={() => setOpen(false)} className="absolute inset-0 bg-black/45" />
+          <form role="dialog" aria-modal="true" aria-label={t("Filter")} method="get" action={basePath} onSubmit={() => setOpen(false)}
+            className="relative max-h-[85dvh] w-full overflow-y-auto bg-white px-5 pt-5 pb-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold">{t("Filter")}</h2>
+              <button type="button" aria-label={t("Close")} onClick={() => setOpen(false)} className="text-2xl leading-none">×</button>
+            </div>
+            {sq.q && <input type="hidden" name="q" value={sq.q} />}
+            <input type="hidden" name="sort" value={sq.sort} />
+            <fieldset className="mt-5">
+              <legend className="mb-2 font-mono text-[11px] font-semibold tracking-[.12em] text-neutral-500">{t("CATEGORY")}</legend>
+              <div className="flex flex-col">
+                <label className="flex items-center gap-3 border-b border-neutral-100 py-2.5 text-sm"><input type="radio" name="category" value="" defaultChecked={!sq.category} />{t("All")}</label>
+                {cats.map((c) => (
+                  <label key={c.slug} className="flex items-center gap-3 border-b border-neutral-100 py-2.5 text-sm" style={{ paddingLeft: c.depth * 20 }}>
+                    <input type="radio" name="category" value={c.slug} defaultChecked={sq.category === c.slug} />{c.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="mt-5">
+              <legend className="mb-2 font-mono text-[11px] font-semibold tracking-[.12em] text-neutral-500">{t("PRICE (NT$)")}</legend>
+              <div className="flex gap-2">
+                <input name="min" inputMode="numeric" defaultValue={sq.min ?? ""} placeholder={t("Min")} aria-label={t("Min NT$")} className={input} />
+                <input name="max" inputMode="numeric" defaultValue={sq.max ?? ""} placeholder={t("Max")} aria-label={t("Max NT$")} className={input} />
+              </div>
+            </fieldset>
+            <label className="mt-5 flex items-center gap-3 text-sm"><input type="checkbox" name="stock" value="1" defaultChecked={sq.inStock} />{t("In stock only")}</label>
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <a href={keep({ sort: sq.sort })} className="grid h-12 place-items-center rounded-full border border-neutral-900 text-sm font-medium">{t("Clear filters")}</a>
+              <button className="h-12 rounded-full bg-neutral-900 text-sm font-medium text-white">{t("Apply")}</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}

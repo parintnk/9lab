@@ -4,7 +4,7 @@ const sql = (q) => execSync(`docker exec -i $(docker ps -qf name=db) psql -U app
 const B = "http://localhost:3000";
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("FAIL:", m)); };
-const names = async (p) => (await p.locator("main ul li p.leading-snug").allTextContents());
+const names = async (p) => (await p.locator("main ul li span.text-pretty").allTextContents());
 
 sql("delete from setting where key='popular'; delete from admin_login_attempt; delete from admin_session; delete from rate_limit;");
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 900 } });
@@ -15,7 +15,7 @@ const go = async (u) => { await p.goto(B + u); await p.waitForLoadState("network
 await go("/search?q=serum");
 let n = await names(p);
 ok(n.length === 2 && n.every((x) => /serum/i.test(x)), "serum finds the 2 serums: " + n);
-ok((await p.textContent("h1")).includes("Results for “serum”") && (await p.textContent("main > p.font-mono")).includes("2 results"), "header + count");
+ok((await p.textContent("h1")).includes("Results for “serum”") && (await p.textContent("main > p")).includes("2 results"), "header + count");
 await go("/search?q=cleanser"); ok((await names(p)).length === 1, "category/name match");
 await go("/search?q=MASK"); ok((await names(p)).length === 1, "case-insensitive");
 // wildcards are literal

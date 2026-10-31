@@ -60,7 +60,7 @@ await go("/products/ceramide-barrier-repair-cream");
 const ids = await p.evaluate(() => JSON.parse(localStorage.getItem("9lab:history")));
 ok(ids.length === 3 && ids[0] === 1, "history newest first, no dupes: " + ids);
 await go("/member/history"); await p.waitForSelector("main ul li");
-const names = await p.locator("main ul li p.leading-snug").allTextContents();
+const names = await p.locator("main ul li span.text-pretty").allTextContents();
 ok(names.length === 3 && names[0].includes("Ceramide") && names[1].includes("Centella"), "history page order: " + names);
 ok((await p.locator("a:has-text('Browsing history')").count()) >= 1, "tab shown");
 // hidden/inactive product skipped, junk ids safe

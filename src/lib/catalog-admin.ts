@@ -68,3 +68,14 @@ export function parseProductQuery(sp: Record<string, unknown>) {
   const n = Number(first(sp.page));
   return { tab, q: typeof raw === "string" ? raw.trim().slice(0, 60) : "", page: Number.isInteger(n) && n >= 1 && n <= 10_000 ? n : 1 };
 }
+
+/** Filter-sheet rows: the category tree flattened, with how deep each one sits. */
+export const catOptions = (cats: readonly (Cat & { sort: number; slug: string; name: string })[]) =>
+  categoryTree(cats).map((c) => ({ slug: c.slug, name: c.name, depth: c.depth }));
+
+/** Breadcrumb tail for a category: its ancestors (linked) then itself (no link). Cycle-safe. */
+export function catCrumbs(cats: readonly (Cat & { slug: string; name: string })[], id: number): { label: string; href?: string }[] {
+  const chain: (typeof cats)[number][] = [];
+  for (let cur = cats.find((c) => c.id === id); cur && chain.length < 20 && !chain.includes(cur); cur = cats.find((c) => c.id === cur!.parentId)) chain.unshift(cur);
+  return chain.map((c, i) => (i < chain.length - 1 ? { label: c.name, href: `/products?category=${c.slug}` } : { label: c.name }));
+}

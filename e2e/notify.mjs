@@ -38,7 +38,7 @@ ok(sql(`select count(*) from stock_alert where user_id='${uid}'`) === nvar, "one
 ok(sql(`select distinct channel from stock_alert where user_id='${uid}'`) === "app", "channel app");
 await p.click("button:has-text('NOTIFY ME')").catch(() => {});
 await go("/member/back-in-stock"); await p.waitForSelector("main ul li");
-ok((await p.locator("main ul li").count()) === 1 && (await p.locator("text=BACK!").count()) === 0 && (await p.locator("text=Sold out").count()) === 1, "tab lists it, not back yet");
+ok((await p.locator("main ul li").count()) === 1 && (await p.locator("text=BACK!").count()) === 0 && (await p.locator("text=SOLD OUT").count()) === 1, "tab lists it, not back yet");
 // restock → BACK! and the buy box returns
 sql("update variant set stock=5 where product_id=3 and id=(select min(id) from variant where product_id=3)");
 await go("/member/back-in-stock"); ok((await p.locator("text=BACK!").count()) === 1, "BACK! after restock");
@@ -52,12 +52,12 @@ await go("/member/back-in-stock"); ok((await p.locator("text=Nothing here yet").
 sql(`insert into "user"(id,name,email,first_name) values('e2e-nf-1','n','e2e-nf-1@x.co','Fan'); insert into review(product_id,user_id,rating,body) values(1,'e2e-nf-1',4,'E2E star card'), (2,'e2e-nf-1',5,'E2E star card');`);
 await go("/products");
 const card = (n) => p.locator(`main ul li:has-text("${n}")`).first();
-ok((await card("Ceramide").locator("text=★ 4.0").count()) === 1 && (await card("Ceramide").locator("text=(1)").count()) === 1, "card shows ★ 4.0 (1)");
-ok((await card("Niacinamide").locator("text=★ 5.0").count()) === 1, "second card ★ 5.0");
+ok((await card("Ceramide").locator("text=★★★★☆ (1)").count()) === 1, "card shows ★★★★☆ (1)");
+ok((await card("Niacinamide").locator("text=★★★★★ (1)").count()) === 1, "second card ★★★★★ (1)");
 ok((await card("Centella").locator("text=★").count()) === 0, "no reviews → no stars");
 sql("update review set hidden=true where user_id='e2e-nf-1' and product_id=1"); await go("/products");
 ok((await card("Ceramide").locator("text=★").count()) === 0, "hidden review not counted on card");
-await go("/search?q=serum"); ok((await p.locator("main ul li:has-text('★ 5.0')").count()) === 1, "stars on search results too");
+await go("/search?q=serum"); ok((await p.locator("main ul li:has-text('★★★★★ (1)')").count()) === 1, "stars on search results too");
 await p.screenshot({ path: "e2e/out/cards-stars.png", caret: "initial" });
 await go(SOLD); await p.screenshot({ path: "e2e/out/notify.png", fullPage: true, caret: "initial" });
 

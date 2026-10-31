@@ -63,3 +63,17 @@ test("parseProductQuery: defaults for bad input", () => {
   assert.deepEqual(parseProductQuery({ status: "low_stock", q: " cream ", page: "2" }), { tab: "low_stock", q: "cream", page: 2 });
   assert.deepEqual(parseProductQuery({ status: "x", page: "0" }), { tab: "all", q: "", page: 1 });
 });
+
+test("catCrumbs / catOptions", async () => {
+  const { catCrumbs, catOptions } = await import("./catalog-admin.ts");
+  const cats = [
+    { id: 1, parentId: null, sort: 0, slug: "face", name: "Face" },
+    { id: 2, parentId: 1, sort: 0, slug: "serum", name: "Serum" },
+    { id: 3, parentId: 2, sort: 0, slug: "vit-c", name: "Vitamin C" },
+  ];
+  assert.deepEqual(catCrumbs(cats, 3), [{ label: "Face", href: "/products?category=face" }, { label: "Serum", href: "/products?category=serum" }, { label: "Vitamin C" }]);
+  assert.deepEqual(catCrumbs(cats, 1), [{ label: "Face" }]);
+  assert.deepEqual(catCrumbs(cats, 99), []);
+  assert.deepEqual(catCrumbs([{ id: 1, parentId: 2, slug: "a", name: "A" }, { id: 2, parentId: 1, slug: "b", name: "B" }], 1).length, 2); // a loop can't hang it
+  assert.deepEqual(catOptions(cats).map((c) => [c.slug, c.depth]), [["face", 0], ["serum", 1], ["vit-c", 2]]);
+});

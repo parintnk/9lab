@@ -138,7 +138,7 @@ ok((await p.request.post(B + "/admin/upload", { multipart: { file: { name: "a.pn
 ok((await a.request.post(B + "/admin/upload", { multipart: { file: { name: "a.png", mimeType: "image/png", buffer: pngBuf } } })).status() === 200, "admin upload still works");
 
 // search top rated
-await p.goto(B + "/search?sort=top"); ok((await p.locator("main ul li p.leading-snug").first().textContent()).includes("Ceramide"), "search top rated puts reviewed product first");
+await p.goto(B + "/search?sort=top"); ok((await p.locator("main ul li span.text-pretty").first().textContent()).includes("Ceramide"), "search top rated puts reviewed product first");
 
 cleanup();
 console.log("errors:", JSON.stringify(errs)); console.log(`pass ${pass} fail ${fail}`);

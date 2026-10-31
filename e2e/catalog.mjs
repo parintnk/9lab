@@ -207,5 +207,7 @@ await a.setViewportSize({ width: 390, height: 844 }); await a.goto(B + "/admin/p
 // ── access control
 const anon = await fetch(B + "/admin/products", { redirect: "manual" }); check("anonymous /admin/products", anon.status + " " + new URL(anon.headers.get("location") ?? "x:/", B).pathname, "307 /admin/login");
 await c.goto(B + "/admin/products"); check("signed-in CUSTOMER can't open /admin/products", new URL(c.url()).pathname, "/admin/login");
+// leave the dev data as we found it: the product and categories this script made
+sql(`delete from cart_item where variant_id in (select v.id from variant v join product p on p.id=v.product_id where p.slug like 'e2e%'); delete from product where slug like 'e2e%'; delete from category where name like 'E2E%' and parent_id is not null; delete from category where name like 'E2E%';`);
 console.log("browser errors:", errs);
 await b.close();
