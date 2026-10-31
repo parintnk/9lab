@@ -25,7 +25,7 @@ export default async function HomePage(props: PageProps<"/">) {
       {blocks.length === 0 ? <ProductsPage {...(props as unknown as PageProps<"/products">)} /> : (
         <main className={`flex flex-col gap-10 pb-12 ${blocks[0].type === "slides" ? "" : "pt-6"}`}>{/* a hero banner runs edge to edge; anything else gets breathing room under the header */}
           <h1 className="sr-only">9Lab</h1>{/* every page needs one; the design shows the logo instead */}
-          {blocks.map((b) => <Section key={b.id} block={b} />)}
+          {blocks.map((b, i) => <div key={b.id} className={blocks[i - 1]?.type === "slides" ? "-mt-8" : ""}>{/* prototype: the small banners sit 8px under the hero */}<Section block={b} /></div>)}
         </main>
       )}
       {popup.enabled && !session && <WelcomePopup popup={popup} />}

@@ -13,6 +13,7 @@ for (const [loc, want, heading] of [["zh-TW", "zh-Hant-TW", "歡迎回來"], ["z
   await p.goto(B + "/login"); await p.waitForLoadState("networkidle");
   ok((await lang(p)) === want, `${loc}: lang ${await lang(p)} want ${want}`);
   ok((await p.textContent("h1")) === heading, `${loc}: heading "${await p.textContent("h1")}"`);
+  if (loc.startsWith("zh")) { const lb = await p.locator("body").innerText(); ok(!/Sign up|NEXT: SMS|Scam alert|Mobile number|By continuing/.test(lb), `${loc}: login page has no English UI left`); }
   await c.close();
 }
 // switch with the drawer buttons, remembered across pages and reloads

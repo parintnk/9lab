@@ -5,7 +5,7 @@ const B = "http://localhost:3000";
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("FAIL:", m)); };
 const b = await chromium.launch(); const errs = [];
-const ENGLISH = /Profile|Orders\b|My coupon|Browsing history|Back in stock|Request a return|Cancel order|Tracking no|Shipping\b|Total\b|Unclaimed|Claimed|History|No coupons|Redeem|Enter coupon|Add all to cart|Shop now|Last name|First name|Birthday|Gender|Save changes|Sign out|Nothing viewed|Order cancelled|Return requested|Check payment status|Awaiting payment|In transit/;
+const ENGLISH = /Track my order|Deliver to|Ask about an order|Hi, |Gold member|Member ·|Unclaimed|Day\b|Month\b|Year\b|Profile|Orders\b|My coupon|Browsing history|Back in stock|Request a return|Cancel order|Tracking no|Shipping\b|Total\b|Unclaimed|Claimed|History|No coupons|Redeem|Enter coupon|Add all to cart|Shop now|Last name|First name|Birthday|Gender|Save changes|Sign out|Nothing viewed|Order cancelled|Return requested|Check payment status|Awaiting payment|In transit/;
 for (const [loc, hit] of [["zh-TW", /個人資料|訂單/], ["zh-CN", /个人资料|订单/]]) {
   sql("delete from sms_log; delete from rate_limit;");
   const c = await b.newContext({ viewport: { width: 390, height: 900 }, extraHTTPHeaders: { "accept-language": loc } }); const p = await c.newPage();

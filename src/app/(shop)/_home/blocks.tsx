@@ -13,7 +13,7 @@ export function Tiles({ config }: { config: BlockConfig<"tiles"> }) {
   return (
     <section className="mx-auto w-full max-w-5xl">
       {config.heading && <SectionTitle className="mb-4">{config.heading}</SectionTitle>}
-    <ul className={`grid gap-2 px-4 ${config.columns === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+    <ul className={`grid gap-2 ${config.columns === 3 ? "grid-cols-3 px-4" : "grid-cols-2 px-2"}`}>
       {config.items.map((t, i) => (
         <li key={i}>
           <SmartLink href={t.link} className="group block">

@@ -19,7 +19,7 @@ for (const [loc, tag] of [["zh-TW", "繁"], ["zh-CN", "简"]]) {
   await p.goto(B + "/cart"); await p.waitForLoadState("networkidle"); await p.waitForTimeout(800);
   let body = await p.locator("body").innerText();
   ok(/購物車（1）|购物车（1）/.test(body), `${loc}: cart title`);
-  ok(!/Subtotal|Go to payment|Keep shopping|REWARDS|Discount code|Remove\b/.test(body), `${loc}: no English UI left in cart: ` + (body.match(/Subtotal|Go to payment|Keep shopping|REWARDS|Discount code|Remove\b/) || [""])[0]);
+  ok(!/Subtotal|Go to payment|Keep shopping|REWARDS|Discount code|Remove\b|Move to favorites|Shipping info|Enter code|Discount\b/.test(body), `${loc}: no English UI left in cart: ` + (body.match(/Subtotal|Go to payment|Keep shopping|REWARDS|Discount code|Remove\b/) || [""])[0]);
   await p.goto(B + "/checkout"); await p.waitForLoadState("networkidle"); await p.waitForTimeout(1000);
   body = await p.locator("body").innerText();
   const left1 = body.match(/Shipping method|SHIPPING METHOD|RECIPIENT|Order summary|Continue|Back to cart|Home delivery|Recipient|Pickup store/);
