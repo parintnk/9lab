@@ -98,6 +98,8 @@ export const order = pgTable("order", {
   invoiceType: text("invoice_type"), // member | mobile_barcode | tax_id | donate
   invoiceValue: text("invoice_value"), // barcode / tax id / love code
   invoiceTitle: text("invoice_title"), // company name for tax_id
+  invoiceNumber: text("invoice_number"), // issued by ezPay e-invoice (lib/einvoice.ts); null until issued
+  invoiceError: text("invoice_error"), // last failure from ezPay, for the admin to see
   paymentMethod: text("payment_method"), // chosen: CREDIT | LINEPAY | APPLEPAY | VACC; gateway's PaymentType after paying
   paidAt: timestamp("paid_at"),
   paymentTradeNo: text("payment_trade_no"), // gateway's trade no. (NewebPay TradeNo)

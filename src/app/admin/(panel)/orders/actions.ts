@@ -3,6 +3,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
 import { cancelOrder, decideReturn, markRefundDone, moveOrder, receiveReturn, setNote, setTracking, type Result } from "@/lib/order-admin";
+import { issueInvoice } from "@/lib/einvoice";
+import { db } from "@/db";
+import { order } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { FLOW, ORDER_NUMBER } from "@/lib/order-flow";
 
 // Every action: requireAdmin() first (actions can be called directly, the layout guard doesn't cover them), then Zod.
@@ -50,4 +54,17 @@ export async function receiveReturnAction(number: unknown, putBackInStock: unkno
   await requireAdmin();
   const p = z.object({ n: Number_, s: z.boolean() }).safeParse({ n: number, s: putBackInStock });
   return p.success ? done(await receiveReturn(p.data.n, p.data.s)) : bad;
+}
+
+/** Retry issuing the e-invoice (it failed, or the order was paid before e-invoice was switched on). */
+export async function issueInvoiceAction(number: unknown): Promise<{ ok: true; note?: string } | { error: string }> {
+  await requireAdmin();
+  const n = Number_.safeParse(number);
+  if (!n.success) return bad;
+  const [o] = await db.select({ id: order.id }).from(order).where(eq(order.number, n.data));
+  if (!o) return { error: "Order not found" };
+  const r = await issueInvoice(o.id);
+  if ("ok" in r) { revalidatePath("/admin", "layout"); return { ok: true, note: r.number }; }
+  revalidatePath("/admin", "layout");
+  return r;
 }

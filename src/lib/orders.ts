@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { cartItem, order, orderItem, pointsLedger, userCoupon, variant } from "@/db/schema";
 import type { MpgResult } from "./newebpay";
+import { issueInvoice } from "./einvoice";
 import { toTwMobile } from "./phone";
 import { pointsFor } from "./shop";
 
@@ -10,6 +11,7 @@ import { pointsFor } from "./shop";
 // ponytail: two buyers paying for the last unit at once can oversell by a few; reserve at order time if that bites.
 export async function markPaid({ Result: r }: MpgResult) {
   if (r.MerchantID !== process.env.NEWEBPAY_MERCHANT_ID) throw new Error(`wrong merchant ${r.MerchantID}`);
+  const [row] = await db.select({ id: order.id }).from(order).where(eq(order.number, r.MerchantOrderNo));
   await db.transaction(async (tx) => {
     const [o] = await tx.select().from(order).where(eq(order.number, r.MerchantOrderNo)).for("update");
     if (!o) throw new Error(`unknown order ${r.MerchantOrderNo}`);
@@ -48,4 +50,6 @@ export async function markPaid({ Result: r }: MpgResult) {
     const pts = pointsFor(o.total - o.shippingFee);
     if (pts) await tx.insert(pointsLedger).values({ userId: o.userId, delta: pts, reason: `Order ${o.number}`, orderId: o.id });
   });
+  // After the money is safely recorded; issueInvoice never throws and skips when off, unpaid or already issued.
+  if (row) await issueInvoice(row.id);
 }

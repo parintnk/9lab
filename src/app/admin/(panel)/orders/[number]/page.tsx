@@ -12,6 +12,8 @@ import { taipeiDateTime } from "@/lib/format";
 import { canCancel, nextStatuses, ORDER_NUMBER } from "@/lib/order-flow";
 import { nt } from "@/lib/shop";
 import { RefundBadge, ReturnBadge, StatusBadge } from "../../_components/status-badge";
+import { invoiceEnabled } from "@/lib/einvoice";
+import { InvoiceRetry } from "./invoice-retry";
 import { OrderActions } from "./order-actions";
 
 const INVOICE: Record<string, string> = { member: "Member carrier", mobile_barcode: "Mobile barcode", tax_id: "Company tax ID", donate: "Donation" };
@@ -115,6 +117,10 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
                   <Row k="Type">{INVOICE[o.invoiceType ?? ""] ?? o.invoiceType}</Row>
                   {o.invoiceValue && <Row k="Value">{o.invoiceValue}</Row>}
                   {o.invoiceTitle && <Row k="Company">{o.invoiceTitle}</Row>}
+                  {o.invoiceNumber && <Row k="Invoice no.">{o.invoiceNumber}</Row>}
+                  {o.invoiceError && <Row k="Last error">{o.invoiceError}</Row>}
+                  {!invoiceEnabled() && <Row k="Issuing">Off (no ezPay e-invoice account yet)</Row>}
+                  {invoiceEnabled() && !o.invoiceNumber && o.paidAt && o.status !== "cancelled" && <div><InvoiceRetry number={o.number} /></div>}
                 </dl>
               </CardContent>
             </Card>
