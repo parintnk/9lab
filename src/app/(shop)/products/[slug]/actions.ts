@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { subscribe, unsubscribe } from "@/lib/stock-alert";
 import { createReview, deleteOwnReview, updateReview } from "@/lib/review-db";
 import { requireUser } from "@/lib/session";
 
@@ -40,5 +41,17 @@ export async function deleteReviewAction(productId: unknown): Promise<ReviewStat
   const r = await deleteOwnReview(me.id, id.data);
   if ("error" in r) return r;
   revalidatePath("/products/[slug]", "page");
+  return { ok: true };
+}
+
+// Notify me: always the signed-in user's own request; subscribe() checks the product really is sold out.
+export async function notifyAction(productId: unknown, on: unknown): Promise<ReviewState> {
+  const me = await requireUser("/products");
+  const p = z.object({ id: z.number().int().positive(), on: z.boolean() }).safeParse({ id: productId, on });
+  if (!p.success) return { error: "Invalid request" };
+  const r = p.data.on ? await subscribe(me.id, p.data.id) : await unsubscribe(me.id, p.data.id);
+  if ("error" in r) return r;
+  revalidatePath("/products/[slug]", "page");
+  revalidatePath("/member/back-in-stock");
   return { ok: true };
 }

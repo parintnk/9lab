@@ -66,6 +66,7 @@ export const favorite = pgTable("favorite", {
   createdAt: createdAt(),
 }, (t) => [primaryKey({ columns: [t.userId, t.productId] })]);
 
+// Notify me on a sold-out product: one row per variant. channel "app" = shown in the member's Back in stock tab (no LINE / SMS sender yet).
 export const stockAlert = pgTable("stock_alert", {
   userId: userRef(),
   variantId: integer("variant_id").notNull().references(() => variant.id, { onDelete: "cascade" }),

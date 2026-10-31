@@ -9,6 +9,7 @@ import { likePattern, sortCards, SUGGEST_MIN, type SearchQuery } from "./search-
 export type Card = {
   id: number; slug: string; name: string; image: string | null; price: number; compareAtPrice: number | null;
   soldOut: boolean; buyVariantId: number | null; // cheapest in-stock variant, for "Add all to cart"
+  rating: { avg: number; count: number } | null; // visible reviews only; null = none yet
 };
 
 /**
@@ -21,10 +22,13 @@ export async function productCards(where?: SQL, opts: { newest?: boolean; limit?
     .from(product).innerJoin(variant, eq(variant.productId, product.id))
     .where(and(eq(product.active, true), eq(variant.active, true), where))
     .orderBy(...(opts.newest ? [desc(product.createdAt), desc(product.id), asc(variant.price)] : [asc(product.id), asc(variant.price)]));
-  const cards = [...Map.groupBy(rows, (r) => r.id).values()].map((vs) => ({
+  const groups = [...Map.groupBy(rows, (r) => r.id).values()];
+  const rated = await ratingsFor(groups.map((g) => g[0].id)); // one query for the whole list
+  const cards = groups.map((vs) => ({
     id: vs[0].id, slug: vs[0].slug, name: vs[0].name, image: vs[0].images[0] ?? null,
     price: vs[0].price, compareAtPrice: vs[0].compareAtPrice,
     soldOut: vs.every((v) => v.stock === 0), buyVariantId: vs.find((v) => v.stock > 0)?.variantId ?? null,
+    rating: rated.get(vs[0].id) ?? null,
   }));
   return opts.limit ? cards.slice(0, opts.limit) : cards;
 }

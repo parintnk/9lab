@@ -2,10 +2,14 @@ import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { product, productSection, variant } from "@/db/schema";
+import { nt } from "@/lib/shop";
 import { parseReviewQuery } from "@/lib/review-core";
 import { productRating } from "@/lib/review-db";
+import { alertedProductIds } from "@/lib/stock-alert";
+import { currentUserId } from "@/lib/session";
 import { HeartButton } from "../../heart-button";
 import { BuyBox } from "./buy-box";
+import { NotifyMe } from "./notify-me";
 import { ProductGallery } from "./product-gallery";
 import { Reviews } from "./reviews";
 import { TrackView } from "./track-view";
@@ -17,7 +21,9 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   const [p] = await db.select().from(product).where(and(eq(product.slug, slug), eq(product.active, true)));
   if (!p) notFound();
   const variants = await db.select().from(variant).where(and(eq(variant.productId, p.id), eq(variant.active, true))).orderBy(asc(variant.price));
-  const rating = await productRating(p.id);
+  const uid = await currentUserId();
+  const [rating, alerted] = await Promise.all([productRating(p.id), alertedProductIds(uid)]);
+  const soldOut = variants.length > 0 && variants.every((v) => v.stock === 0);
   const sections = await db.select().from(productSection).where(eq(productSection.productId, p.id)).orderBy(asc(productSection.sort), asc(productSection.id));
 
   return (
@@ -34,7 +40,12 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
         {variants.length === 0
           ? <p className="mt-5 rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-600">Currently unavailable.</p>
-          : <BuyBox variants={variants.map(({ id, name, price, compareAtPrice, stock }) => ({ id, name, price, compareAtPrice, stock }))} />}
+          : soldOut
+            ? <>
+                <p className="mt-4 text-2xl font-semibold">{nt(variants[0].price)}</p>
+                <NotifyMe productId={p.id} slug={p.slug} signedIn={!!uid} subscribed={alerted.includes(p.id)} />
+              </>
+            : <BuyBox variants={variants.map(({ id, name, price, compareAtPrice, stock }) => ({ id, name, price, compareAtPrice, stock }))} />}
 
         <div className="mt-8 divide-y divide-neutral-200 border-y border-neutral-200">
           {sections.map((sec) => (

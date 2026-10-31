@@ -135,7 +135,7 @@ npm test                      # node --test (unit test *.test.ts)
 
 **ยังไม่ได้ทำ**
 - คูปองวันเกิดอัตโนมัติ (ต้องมี cron) · คูปอง LINE friend (ต้องมี LINE OA) · Add-on deals ในตะกร้า · จำกัดจำนวนใช้รวมทั้งระบบ · throttle การเดาโค้ด (ตอนนี้ต้องล็อกอินก่อน; เพิ่ม rate limit เมื่อมีโค้ดสั้น)
-- Notify me (สินค้าหมด), skin type / product type ใน Filter, รูปสินค้าจริง (ต้องใช้อัปโหลด), dropdown เขต, วิดีโอแบรนด์ (Mux)
+- skin type / product type ใน Filter, รูปสินค้าจริง (ต้องใช้อัปโหลด), dropdown เขต, วิดีโอแบรนด์ (Mux)
 - ยกเลิกออเดอร์ / คืนที่ 7-ELEVEN (ต้องใช้ API คืนเงิน NewebPay)
 - ขนส่ง: สร้างใบส่ง + รับสถานะ (NPA-B52/B58) → อัปเดตแถบสถานะ Orders
 - หลังร้านครบทั้ง 5 milestone แล้ว (login, Dashboard, ออเดอร์, สินค้า, หมวด, คูปอง, ตั้งค่า, เนื้อหา, หน้าเนื้อหา, หน้าแรก) · อีเมล/SMS แจ้งลูกค้า
@@ -164,6 +164,8 @@ npm test                      # node --test (unit test *.test.ts)
   - **Ceiling:** ไม่ให้ยกเลิกออเดอร์ที่ยังไม่จ่าย (กัน notify มาช้า — หมดอายุเอง) · ไม่มีอีเมล/SMS แจ้ง · คืนเงินทำมือเหมือนเดิม
 - **2026-10-31 (ฝั่งลูกค้า รอบ C: แก้/ลบรีวิวตัวเอง + Browsing history)** รีวิว: `myReview`/`updateReview`/`deleteOwnReview` (จับคู่ user+product เท่านั้น, ใช้ `reviewProblem` เดิม, แก้แล้วรีวิวที่ร้านซ่อนยังซ่อนอยู่, ลบแล้วเขียนใหม่ได้) + `updateReviewAction`/`deleteReviewAction` + ฟอร์มโหมดแก้ใน `write-review.tsx` · Browsing history: `history-core.ts` + test (ล่าสุด 20, ไม่ซ้ำ, parse ทน junk), `track-view.tsx` บันทึกใน localStorage (`9lab:history`), แท็บ "Browsing history" ที่ `/member/history` (+ปุ่ม Clear) ดึงการ์ดผ่าน `/api/products/cards?ids=` (public อ่านอย่างเดียว, ข้ามสินค้าที่ปิด, สูงสุด 20) · unit 77 · e2e `selfrev.mjs` 18/0 + reviews 45/0
   - **Ceiling:** history เก็บในเบราว์เซอร์เดียว ไม่ซิงก์ข้ามเครื่อง · ดูได้เฉพาะผู้ล็อกอิน (แท็บอยู่ใน Member) · แก้รีวิวไม่มีประวัติการแก้ · รูปที่ถอดออกจากรีวิวยังค้างบนดิสก์
+- **2026-10-31 (ฝั่งลูกค้า รอบ D: Notify me + ดาวบนการ์ด)** ไม่มี migration — ใช้ตาราง `stock_alert` ที่มีอยู่ (ต่อ variant, channel `app` = โชว์ในแท็บ ไม่ส่ง LINE/SMS) · `lib/stock-alert.ts` (`subscribe` สมัครทุก variant ของสินค้าได้เมื่อหมดจริงเท่านั้น, `unsubscribe`, `alertedProductIds`) · PDP: ทุก variant หมด → ปุ่ม NOTIFY ME แทน Add to cart (`notify-me.tsx`, ยังไม่ล็อกอิน → ลิงก์ login) · แท็บ "Back in stock" ที่ `/member/back-in-stock` ป้าย BACK! เมื่อมีของแล้ว (เรียงของที่กลับมาก่อน) · `Card.rating` จาก `ratingsFor` (query เดียวต่อรายการ) แสดง ★ avg (n) บน `ProductCard` ทุกที่ (รีวิวที่ซ่อนไม่นับ) · e2e `notify.mjs` 16/0 + ค้นหา/catalog/cart ผ่านเหมือนเดิม
+  - **Ceiling:** ไม่ส่งแจ้งเตือนจริง (รอ SMS/LINE OA) · หน้าแอดมินดูคำขอ Notify me ไม่มี (admin พักไว้) · ถ้าสินค้ามีแค่บาง variant ที่หมด ยังซื้อ variant ที่เหลือได้ตามเดิม (ไม่มี Notify รายตัวเลือก)
 - **กติกา commit:** ผู้ใช้สั่ง (2026-10-31) ให้ commit ทุกครั้งที่ทำงานเสร็จหนึ่งชิ้น — repo อยู่ที่ `website/` (commit แรก = baseline งานทั้งหมดก่อนหน้า)
 
 ## Return flow (คืนสินค้า) ✅
