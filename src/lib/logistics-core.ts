@@ -106,3 +106,12 @@ export function parseStatusPush(plain: string): StatusPush | null {
   const t = typeof r.EventTime === "string" ? new Date(r.EventTime.replace(" ", "T") + "+08:00") : null; // Taipei time
   return { number, retId: String(retId), text: typeof r.RetString === "string" ? r.RetString : "", at: t && !isNaN(t.getTime()) ? t : null, lgsNo: typeof r.LgsNo === "string" && r.LgsNo ? r.LgsNo : null };
 }
+
+/** getShipmentNo reply for several orders → per order number: its shipping number and kiosk code, or the error. */
+export function parseShipmentNos(r: Record<string, unknown>): Map<string, { lgsNo: string; printNo: string } | { error: string }> {
+  const list = (v: unknown) => (Array.isArray(v) ? v : v ? [v] : []) as Record<string, unknown>[];
+  const out = new Map<string, { lgsNo: string; printNo: string } | { error: string }>();
+  for (const e of list(r.SUCCESS)) if (e.MerchantOrderNo) out.set(String(e.MerchantOrderNo), e.LgsNo ? { lgsNo: String(e.LgsNo), printNo: String(e.StorePrintNo ?? "") } : { error: lgsErrorText(String(e.ErrorCode ?? "1115")) });
+  for (const e of list(r.ERROR)) if (e.MerchantOrderNo) out.set(String(e.MerchantOrderNo), { error: lgsErrorText(String(e.ErrorCode ?? "1115")) });
+  return out;
+}

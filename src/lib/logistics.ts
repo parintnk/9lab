@@ -1,10 +1,10 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { order } from "@/db/schema";
 import { encrypt, sha, decryptHex, hashOk } from "./newebpay";
 import { canMove } from "./order-flow";
 import { record } from "./record";
-import { createShipmentParams, getShipmentNoParams, lgsErrorText, parseShipmentNo, parseStatusPush, parseStoreReturn, printLabelParams, statusEffect, storeMapParams } from "./logistics-core";
+import { createShipmentParams, getShipmentNoParams, lgsErrorText, parseShipmentNos, parseStatusPush, parseStoreReturn, printLabelParams, statusEffect, storeMapParams } from "./logistics-core";
 
 // NewebPay logistics (7-ELEVEN pickup). OFF unless NEWEBPAY_LOGISTICS=1: then the old CVSCOM flow (store picked on the payment page) stays.
 export const logisticsOn = () => process.env.NEWEBPAY_LOGISTICS === "1";
@@ -64,20 +64,44 @@ export async function createShipment(orderId: number): Promise<{ ok: true } | { 
   } catch (e) { return fail(orderId, e instanceof Error ? e.message : "NewebPay request failed"); }
 }
 
-/** For the Print label button: make sure the shipment and its shipping number exist, then return the signed form the browser posts to NewebPay. */
-export async function prepareLabel(orderId: number): Promise<{ action: string; fields: Record<string, string> } | { error: string }> {
+type Label = { action: string; fields: Record<string, string>; printed: number; skipped: { number: string; error: string }[] };
+
+/**
+ * For the Print label buttons: make sure each order has its shipment and shipping number, then return ONE signed form the browser
+ * posts to NewebPay for all of them (at most 18). An order that fails (e.g. 1114 prepaid balance empty) is skipped and reported;
+ * the rest still print.
+ */
+export async function prepareLabels(orderIds: number[]): Promise<Label | { error: string }> {
   if (!logisticsOn()) return { error: "Logistics is not set up" };
   try {
-    const made = await createShipment(orderId); if ("error" in made) return made;
-    const [o] = await db.select().from(order).where(eq(order.id, orderId));
-    if (!o.logisticsNo) {
-      const r = await call("getShipmentNo", getShipmentNoParams([o.number], Math.floor(Date.now() / 1000)));
-      if ("error" in r) return fail(o.id, r.error);
-      const n = parseShipmentNo(r.data); if ("error" in n) return fail(o.id, n.error);
-      await db.update(order).set({ logisticsNo: n.lgsNo, logisticsPrintNo: n.printNo || null, logisticsError: null }).where(eq(order.id, o.id));
+    const rows = await db.select().from(order).where(inArray(order.id, orderIds));
+    const byId = new Map(rows.map((r) => [r.id, r])); const ordered = orderIds.flatMap((id) => (byId.get(id) ? [byId.get(id)!] : []));
+    const skipped: Label["skipped"] = []; const ready: string[] = []; const need: typeof ordered = [];
+    for (const o of ordered) {
+      const made = await createShipment(o.id);
+      if ("error" in made) { skipped.push({ number: o.number, error: made.error }); continue; }
+      if (o.logisticsNo) ready.push(o.number); else need.push(o);
     }
-    return { action: lgsUrl("printLabel"), fields: envelope(printLabelParams([o.number], cfg().lgsType, cfg().shipType, Math.floor(Date.now() / 1000))) };
-  } catch (e) { return fail(orderId, e instanceof Error ? e.message : "NewebPay request failed"); }
+    for (let i = 0; i < need.length; i += 10) { // getShipmentNo takes at most 10 numbers
+      const chunk = need.slice(i, i + 10);
+      const r = await call("getShipmentNo", getShipmentNoParams(chunk.map((o) => o.number), Math.floor(Date.now() / 1000)));
+      for (const o of chunk) {
+        const got = "error" in r ? r : parseShipmentNos(r.data).get(o.number) ?? { error: lgsErrorText("1115") };
+        if ("error" in got) { await fail(o.id, got.error); skipped.push({ number: o.number, error: got.error }); continue; }
+        await db.update(order).set({ logisticsNo: got.lgsNo, logisticsPrintNo: got.printNo || null, logisticsError: null }).where(eq(order.id, o.id));
+        ready.push(o.number);
+      }
+    }
+    const numbers = ordered.map((o) => o.number).filter((n) => ready.includes(n)); // keep the list order
+    if (!numbers.length) return { error: skipped[0]?.error ?? "Nothing to print" };
+    return { action: lgsUrl("printLabel"), fields: envelope(printLabelParams(numbers, cfg().lgsType, cfg().shipType, Math.floor(Date.now() / 1000))), printed: numbers.length, skipped };
+  } catch (e) { return { error: e instanceof Error ? e.message : "NewebPay request failed" }; }
+}
+
+/** One order (the order page's Print label button). */
+export async function prepareLabel(orderId: number): Promise<{ action: string; fields: Record<string, string> } | { error: string }> {
+  const r = await prepareLabels([orderId]);
+  return "error" in r ? r : { action: r.action, fields: r.fields };
 }
 
 /** Paid orders whose shipment failed because the prepaid balance is empty (dashboard alert). */

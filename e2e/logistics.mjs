@@ -23,7 +23,7 @@ for (const x of ["src", "public", "drizzle", "package.json", "next.config.ts", "
 execSync(`cp -al "${W}/node_modules" "${D}/node_modules"`, { stdio: "ignore" }); mkdirSync(D + "/uploads", { recursive: true });
 const log = openSync(process.env.E2E_LOG ?? "/dev/null", "w");
 const srv = spawn("npx", ["next", "dev", "-p", "3100"], { cwd: D, env: { ...process.env, BETTER_AUTH_URL: "http://localhost:3100", NEWEBPAY_LOGISTICS: "1", NEWEBPAY_LOGISTICS_URL: "http://localhost:3198/API/Logistic" }, stdio: ["ignore", log, log] });
-const clean = () => sql(`delete from points_ledger where order_id in (select id from "order" where number like '9LLGS%'); delete from order_item where order_id in (select id from "order" where number like '9LLGS%'); delete from "order" where number like '9LLGS%'`);
+const clean = () => sql(`delete from points_ledger where order_id in (select id from "order" where number like '9LLG%'); delete from order_item where order_id in (select id from "order" where number like '9LLG%'); delete from "order" where number like '9LLG%'`);
 let b;
 const done = async () => { await b?.close(); srv.kill("SIGTERM"); await mock.close(); rmSync(D, { recursive: true, force: true }); clean(); sql("delete from admin_login_attempt; delete from admin_session"); console.log(`pass ${pass} fail ${fail}`); process.exit(fail ? 1 : 0); };
 process.on("uncaughtException", (e) => { console.log("CRASH:", String(e.message).split("\n")[0]); done(); });
@@ -100,4 +100,49 @@ ok(col("9LLGS0003", "logistics_no") === mock.state.shipments.get("9LLGS0003").lg
 await a.reload(); await a.waitForSelector("text=Kiosk print code"); ok((await a.textContent("main")).includes(mock.state.shipments.get("9LLGS0003").printNo), "order page shows the kiosk print code");
 // not shown for a home-delivery order
 await a.goto("http://localhost:3100/admin/orders/9LLGS0002", { timeout: 90000 }); await a.waitForTimeout(800); ok(!(await a.textContent("main")).includes("Parcel (NewebPay logistics)"), "no parcel card on a home-delivery order");
+
+// 6. several labels at once (admin orders list)
+setMode("ok");
+for (const n of ["9LLGB001", "9LLGB002"]) { mk(n); await pay(n); }
+setMode("1114"); mk("9LLGB003"); await pay("9LLGB003"); setMode("ok"); // paid, but no shipment yet
+mk("9LLGB004"); await pay("9LLGB004"); sql(`update "order" set status='cancelled' where number='9LLGB004'`); // cancelled: not eligible
+mk("9LLGB005", "home", false); await pay("9LLGB005"); // home delivery: not eligible
+mk("9LLGB006"); // unpaid: not eligible
+await a.goto("http://localhost:3100/admin/orders?q=9LLGB", { timeout: 90000 }); await a.waitForSelector("text=Print labels");
+const boxes = await a.locator("input[form=labels][name=n]").evaluateAll((els) => els.map((e) => e.value));
+ok(JSON.stringify(boxes.sort()) === JSON.stringify(["9LLGB001", "9LLGB002", "9LLGB003"]), "checkboxes only on paid, live 7-ELEVEN orders: " + boxes);
+ok(await a.locator("button:has-text('Print labels')").isDisabled(), "button disabled with nothing ticked");
+for (const n of ["9LLGB001", "9LLGB002", "9LLGB003"]) await a.check(`input[value="${n}"]`);
+ok((await a.textContent("form#labels")).includes("(3)"), "button counts the ticked orders");
+if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/labels-list.png` });
+let k0 = calls.length;
+const [pop3] = await Promise.all([a.context().waitForEvent("page", { timeout: 20000 }), a.click("button:has-text('Print labels')")]);
+await pop3.waitForLoadState().catch(() => {}); await pop3.waitForTimeout(1500);
+const nc = calls.slice(k0);
+const gsn = nc.filter((c) => c.api === "getShipmentNo"), plc = nc.filter((c) => c.api === "printLabel");
+ok(nc.filter((c) => c.api === "createShipment").length === 1, "the order without a shipment got one first");
+ok(gsn.length === 1 && JSON.parse(gsn[0].plain.MerchantOrderNo).length === 3, "one getShipmentNo call carrying all 3 numbers");
+ok(plc.length === 1 && JSON.stringify(JSON.parse(plc[0].plain.MerchantOrderNo).sort()) === JSON.stringify(["9LLGB001", "9LLGB002", "9LLGB003"]) && plc[0].hashOk, "one printLabel call carrying all 3 numbers");
+ok((await pop3.locator("section.lbl").count()) === 3, "the pop-up shows 3 labels: " + await pop3.locator("section.lbl").count());
+ok(["9LLGB001", "9LLGB002", "9LLGB003"].every((n) => /^C2C\d+$/.test(col(n, "logistics_no")) && col(n, "logistics_error") === ""), "shipping numbers saved for all");
+await pop3.close(); // the pop-up is reused by name, so close it to see a new one open
+// one bad order never blocks the rest
+setMode("ok"); mk("9LLGB007"); await pay("9LLGB007"); setMode("1114"); mk("9LLGB008"); await pay("9LLGB008");
+await a.goto("http://localhost:3100/admin/orders?q=9LLGB0", { timeout: 90000 }); await a.waitForSelector("text=Print labels");
+await a.check('input[value="9LLGB007"]'); await a.check('input[value="9LLGB008"]'); k0 = calls.length;
+const [pop1] = await Promise.all([a.context().waitForEvent("page", { timeout: 20000 }), a.click("button:has-text('Print labels')")]);
+await pop1.waitForLoadState().catch(() => {}); await pop1.waitForTimeout(1500);
+const pl1 = calls.slice(k0).filter((c) => c.api === "printLabel");
+ok(pl1.length === 1 && JSON.stringify(JSON.parse(pl1[0].plain.MerchantOrderNo)) === '["9LLGB007"]' && (await pop1.locator("section.lbl").count()) === 1, "only the order that could be prepared is printed");
+ok(/^1114/.test(col("9LLGB008", "logistics_error")), "the skipped order keeps its 1114 error");
+await a.waitForSelector("text=Skipped", { timeout: 10000 }).catch(() => {}); ok((await a.textContent("body")).includes("9LLGB008"), "the skipped order is reported to the admin");
+setMode("ok");
+// 18 at a time: select-all ticks the first 18; a 19th by hand disables the button
+for (let i = 1; i <= 20; i++) { const n = `9LLGC${String(i).padStart(3, "0")}`; mk(n); sql(`update "order" set status='paid', paid_at=now() where number='${n}'`); }
+await a.goto("http://localhost:3100/admin/orders?q=9LLGC", { timeout: 90000 }); await a.waitForSelector("text=Print labels");
+await a.check("thead input[type=checkbox]");
+ok((await a.locator("input[form=labels][name=n]:checked").count()) === 18 && (await a.locator("button:has-text('Print labels')").isEnabled()), "select-all ticks 18 and the button is enabled");
+const unticked = a.locator("input[form=labels][name=n]:not(:checked)").first(); await unticked.check();
+ok((await a.locator("button:has-text('Print labels')").isDisabled()) && (await a.textContent("form#labels")).includes("at most 18"), "19 ticked: button disabled with a hint");
+await a.uncheck("thead input[type=checkbox]"); ok((await a.locator("input[form=labels][name=n]:checked").count()) === 0, "header checkbox clears them");
 console.log("errors:", errs); await done();

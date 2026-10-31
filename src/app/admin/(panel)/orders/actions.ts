@@ -4,10 +4,10 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
 import { cancelOrder, decideReturn, markRefundDone, moveOrder, receiveReturn, setNote, setTracking, type Result } from "@/lib/order-admin";
 import { issueInvoice } from "@/lib/einvoice";
-import { createShipment, prepareLabel } from "@/lib/logistics";
+import { createShipment, prepareLabel, prepareLabels } from "@/lib/logistics";
 import { db } from "@/db";
 import { order } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { FLOW, ORDER_NUMBER } from "@/lib/order-flow";
 
 // Every action: requireAdmin() first (actions can be called directly, the layout guard doesn't cover them), then Zod.
@@ -90,6 +90,20 @@ export async function labelFormAction(number: unknown): Promise<{ action: string
   const [o] = await db.select({ id: order.id }).from(order).where(eq(order.number, n.data));
   if (!o) return { error: "Order not found" };
   const r = await prepareLabel(o.id);
+  revalidatePath("/admin", "layout");
+  return r;
+}
+
+/** Several labels at once (at most 18: NewebPay's limit for 7-ELEVEN): one signed form for the ones that could be prepared, plus what was skipped. */
+export async function labelsFormAction(numbers: unknown): Promise<{ action: string; fields: Record<string, string>; printed: number; skipped: { number: string; error: string }[] } | { error: string }> {
+  await requireAdmin();
+  const n = z.array(Number_).min(1).max(18).safeParse(numbers);
+  if (!n.success) return { error: "Choose between 1 and 18 orders" };
+  const list = [...new Set(n.data)];
+  const rows = await db.select().from(order).where(inArray(order.number, list));
+  const bad = list.filter((x) => { const o = rows.find((r) => r.number === x); return !o || o.shipping !== "cvs_711" || !o.paidAt || ["cancelled", "returned", "pending_payment"].includes(o.status); });
+  if (bad.length) return { error: `Not 7-ELEVEN orders that are paid: ${bad.join(", ")}` };
+  const r = await prepareLabels(list.map((x) => rows.find((o) => o.number === x)!.id));
   revalidatePath("/admin", "layout");
   return r;
 }

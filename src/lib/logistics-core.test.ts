@@ -89,3 +89,18 @@ test("parseStatusPush reads the push body (JSON, nested, query string) and Taipe
   assert.equal(parseStatusPush("garbage"), null);
   assert.equal(parseStatusPush(JSON.stringify({ MerchantOrderNo: "9L1", RetId: "5", EventTime: "not a date" }))?.at, null);
 });
+
+import { parseShipmentNos } from "./logistics-core.ts";
+
+test("parseShipmentNos: per order number, SUCCESS and ERROR mixed, array or object", () => {
+  const m = parseShipmentNos({
+    SUCCESS: [{ MerchantOrderNo: "A", LgsNo: "C2C1", StorePrintNo: "K1", ErrorCode: "SUCCESS" }, { MerchantOrderNo: "B", LgsNo: "C2C2", StorePrintNo: "K2" }],
+    ERROR: [{ MerchantOrderNo: "C", ErrorCode: "1116" }, { MerchantOrderNo: "D", ErrorCode: "1109" }],
+  });
+  assert.deepEqual(m.get("A"), { lgsNo: "C2C1", printNo: "K1" }); assert.deepEqual(m.get("B"), { lgsNo: "C2C2", printNo: "K2" });
+  assert.match((m.get("C") as { error: string }).error, /^1116/); assert.match((m.get("D") as { error: string }).error, /^1109/);
+  assert.equal(m.get("E"), undefined);
+  assert.deepEqual(parseShipmentNos({ SUCCESS: { MerchantOrderNo: "A", LgsNo: "L" } }).get("A"), { lgsNo: "L", printNo: "" });
+  assert.equal(parseShipmentNos({}).size, 0);
+  assert.match((parseShipmentNos({ SUCCESS: [{ MerchantOrderNo: "A" }] }).get("A") as { error: string }).error, /^1115/); // listed but no number
+});
