@@ -11,7 +11,7 @@ export function ReturnForm({ number }: { number: string }) {
       <form action={action} className="mt-2 flex flex-col gap-2">
         <input type="hidden" name="number" value={number} />
         <label htmlFor={`reason-${number}`} className="text-neutral-600">Why do you want to return it?</label>
-        <textarea id={`reason-${number}`} name="reason" required minLength={RETURN_REASON.min} maxLength={RETURN_REASON.max} rows={3} className="rounded-lg border border-neutral-300 px-3 py-2" />
+        <textarea id={`reason-${number}`} name="reason" required minLength={RETURN_REASON.min} maxLength={RETURN_REASON.max} rows={3} className="rounded-none border border-neutral-400 px-3 py-2" />
         {state.error && <p role="alert" className="text-red-700">{state.error}</p>}
         <button disabled={busy} className="self-start rounded-full bg-neutral-900 px-5 py-2 font-medium text-white disabled:opacity-40">Send request</button>
       </form>

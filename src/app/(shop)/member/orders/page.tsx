@@ -70,10 +70,10 @@ export default async function OrdersPage() {
             {canRequestReturn(o.status, o.returnStatus) && <ReturnForm number={o.number} />}
             {o.returnStatus === "requested" && <p className="mt-3 rounded-lg bg-neutral-50 px-3 py-2 text-sm">Return requested. We&apos;ll reply soon.</p>}
             {o.returnStatus === "approved" && o.status !== "returned" && (
-              <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900"><b>Return approved.</b>{o.returnNote && <span className="whitespace-pre-line"> {o.returnNote}</span>}</p>
+              <p className="mt-3 rounded-lg bg-neutral-100 px-3 py-2 text-sm text-neutral-800"><b>Return approved.</b>{o.returnNote && <span className="whitespace-pre-line"> {o.returnNote}</span>}</p>
             )}
             {o.returnStatus === "rejected" && (
-              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Return declined.</b>{o.returnNote && <span className="whitespace-pre-line"> {o.returnNote}</span>} Questions? Contact us on LINE.</p>
+              <p className="mt-3 rounded-lg bg-neutral-100 px-3 py-2 text-sm text-neutral-800"><b>Return declined.</b>{o.returnNote && <span className="whitespace-pre-line"> {o.returnNote}</span>} Questions? Contact us on LINE.</p>
             )}
             {o.status === "returned" && (
               <p className="mt-3 rounded-lg bg-neutral-50 px-3 py-2 text-sm">We received your return.{o.refundStatus === "needed" && " Your refund is being processed."}{o.refundStatus === "done" && " Your refund has been sent."}</p>

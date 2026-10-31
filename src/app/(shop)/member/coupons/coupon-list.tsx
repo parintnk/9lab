@@ -45,7 +45,7 @@ export function CouponList({ cards }: { cards: CouponCard[] }) {
       <div className="flex gap-2">
         <input value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === "Enter" && code.trim() && redeem()} maxLength={40}
           placeholder="Enter coupon code" aria-label="Coupon code"
-          className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2.5 text-sm uppercase outline-none focus:border-neutral-900 placeholder:normal-case" />
+          className="min-w-0 flex-1 rounded-none border border-neutral-400 px-3 py-2.5 text-sm uppercase outline-none focus:border-neutral-900 placeholder:normal-case" />
         <button type="button" onClick={redeem} disabled={pending || !code.trim()} className="rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white disabled:opacity-40">Redeem</button>
       </div>
       <p role="status" className={`mt-1.5 min-h-5 text-sm ${msg?.ok ? "text-green-700" : "text-red-600"}`}>{msg?.text}</p>

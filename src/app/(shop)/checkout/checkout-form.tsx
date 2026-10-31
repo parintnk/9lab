@@ -12,7 +12,7 @@ import { placeOrder, type PlaceState } from "./actions";
 
 type Me = { email: string; name: string; phone: string; city: string; district: string; street: string; newsOptIn: boolean; termsAccepted: boolean };
 
-const field = "w-full rounded-lg border border-neutral-300 px-3 py-2.5 outline-none focus:border-neutral-900 user-invalid:border-red-500";
+const field = "w-full rounded-none border border-neutral-400 px-3 py-2.5 outline-none focus:border-neutral-900 user-invalid:border-red-500";
 const label = "mb-1 block text-sm font-medium";
 const section = "mt-6 flex flex-col gap-3 border-t border-neutral-200 pt-6";
 const h2 = "text-xs font-semibold tracking-wider text-neutral-500";
@@ -46,7 +46,7 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
         <fieldset className={section}>
           <legend className={h2}>SHIPPING METHOD</legend>
           {(Object.keys(SHIPPING) as ShippingMethod[]).map((m) => (
-            <label key={m} className="flex items-start gap-3 rounded-lg border border-neutral-300 p-3 has-checked:border-neutral-900">
+            <label key={m} className="flex items-start gap-3 rounded-none border border-neutral-400 p-3 has-checked:border-neutral-900">
               <input type="radio" name="shipping" value={m} checked={shipping === m} onChange={() => setShipping(m)} className="mt-1" />
               <span className="text-sm">
                 <b className="font-medium">{SHIPPING[m].label}</b>
@@ -96,7 +96,7 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
           <legend className={h2}>E-INVOICE</legend>
           <div className="grid grid-cols-2 gap-2">
             {INVOICE.map(([v, t]) => (
-              <label key={v} className="flex items-center gap-2 rounded-lg border border-neutral-300 p-2.5 text-sm has-checked:border-neutral-900">
+              <label key={v} className="flex items-center gap-2 rounded-none border border-neutral-400 p-2.5 text-sm has-checked:border-neutral-900">
                 <input type="radio" name="invoiceType" value={v} checked={invoice === v} onChange={() => setInvoice(v)} /> {t}
               </label>
             ))}
@@ -118,7 +118,7 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
         <fieldset className={section}>
           <legend className={h2}>PAYMENT</legend>
           {PAYMENT.filter(([v]) => v !== "APPLEPAY" || applePay).map(([v, t], i) => (
-            <label key={v} className="flex items-center gap-3 rounded-lg border border-neutral-300 p-3 text-sm has-checked:border-neutral-900">
+            <label key={v} className="flex items-center gap-3 rounded-none border border-neutral-400 p-3 text-sm has-checked:border-neutral-900">
               <input type="radio" name="payment" value={v} defaultChecked={i === 0} required /> {t}
             </label>
           ))}

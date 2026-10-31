@@ -22,7 +22,7 @@ export function BuyBox({ variants }: { variants: V[] }) {
         {nt(selected.price)}
         {selected.compareAtPrice && <>
           <s className="ml-2 text-base font-normal text-neutral-400">{nt(selected.compareAtPrice)}</s>
-          <span className="ml-2 rounded bg-red-600 px-1.5 py-0.5 align-middle text-xs font-medium text-white">SALE</span>
+          <span className="ml-2 bg-[#b00020] px-1.5 py-0.5 align-middle font-mono text-[10px] tracking-[.06em] text-white">SALE</span>
         </>}
       </p>
       <p className="text-xs text-neutral-500">Tax included · Free shipping over {nt(rates.freeMin)}</p>

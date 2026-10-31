@@ -21,14 +21,14 @@ export function CouponBox({ c }: { c: ReturnType<typeof useCoupon> }) {
   return (
     <div className="mt-4">
       {c.ok ? (
-        <p className="flex items-center justify-between rounded-lg bg-green-50 px-3 py-2.5 text-sm text-green-800">
+        <p className="flex items-center justify-between rounded-lg bg-neutral-100 px-3 py-2.5 text-sm text-neutral-800">
           <span>✓ {c.ok.title} <b className="font-semibold">{c.code}</b></span>
           <button type="button" onClick={c.clear} className="underline">Remove</button>
         </p>
       ) : (
         <div className="flex gap-2">
           <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} maxLength={40} placeholder="Discount code" aria-label="Discount code"
-            className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2.5 text-sm uppercase outline-none focus:border-neutral-900 placeholder:normal-case" />
+            className="min-w-0 flex-1 rounded-none border border-neutral-400 px-3 py-2.5 text-sm uppercase outline-none focus:border-neutral-900 placeholder:normal-case" />
           <button type="button" onClick={submit} disabled={busy || !text.trim()} className="rounded-lg border border-neutral-900 px-4 text-sm font-medium disabled:opacity-40">Apply</button>
         </div>
       )}

@@ -33,7 +33,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
       </div>
 
       {o.shipping === "cvs_711" && !waiting && (
-        <p className="mt-6 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+        <p className="mt-6 rounded-lg bg-neutral-100 px-3 py-2.5 text-sm text-neutral-800">
           ! Please pick up within 5 days of the arrival SMS. Unclaimed parcels are returned and the order is cancelled.
         </p>
       )}

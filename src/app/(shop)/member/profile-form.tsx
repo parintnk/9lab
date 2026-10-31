@@ -13,7 +13,7 @@ type Me = {
   defaultStoreName?: string | null; newsOptIn?: boolean | null; termsAcceptedAt?: Date | null;
 };
 
-const field = "w-full rounded-lg border border-neutral-300 px-3 py-2.5 outline-none focus:border-neutral-900 user-invalid:border-red-500";
+const field = "w-full rounded-none border border-neutral-400 px-3 py-2.5 outline-none focus:border-neutral-900 user-invalid:border-red-500";
 const label = "mb-1 block text-sm font-medium";
 
 export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {

@@ -169,6 +169,8 @@ npm test                      # node --test (unit test *.test.ts)
 - **2026-10-31 (ฝั่งลูกค้า รอบ E: Add-on deals)** migration `0014_addon_deals` (ตาราง `addon_deal`: variant → ราคาพิเศษ, active, sort; check ราคา>0) · `addon-core.ts` + test (`dealOffs`: ลด 1 ชิ้นต่อ variant เมื่อมีไลน์อื่นที่ไม่ใช่ดีล, ดีลคู่ล้วนไม่ลด, ราคาดีล ≥ ปกติไม่ใช้; `lineTotal`, `orderRows`) · `priceLines` เติม `dealOff` จากเซิร์ฟเวอร์ → ตะกร้า/checkout/เช็กคูปอง/mini-cart ใช้ `lineTotal` ที่เดียวกัน · `order_item` แยก 2 แถว (1 ชิ้นราคาดีล "(add-on deal)" + ที่เหลือราคาปกติ) ยอดรวมตรง subtotal, สต็อก/คืนสต็อกนับตามหน่วย · ตะกร้ามีแถบ Add-on deals เลื่อนข้าง + ป้าย ADD-ON PRICE · แอดมิน `/admin/addons` (เพิ่ม/แก้ราคา/เปิดปิด/ลบ, ราคาต้องต่ำกว่าปกติ) · unit 81 · e2e `addon.mjs` 28/0 + cart/checkout/orders ผ่านเหมือนเดิม
   - **Ceiling:** หนึ่ง variant หนึ่งดีล · ลดครั้งละ 1 ชิ้น · ไม่มีช่วงเวลาเริ่ม–จบ · แต้ม/ค่าส่งฟรี/คูปองคิดจากยอดหลังหักดีล · หน้าแอดมินเป็นแบบเล็กตามที่ตกลง (ไม่มี DnD)
   - **จบแผนฝั่งลูกค้า A–E แล้ว**
+- **2026-10-31 (UI ที่เหลือตาม prototype)** ช่องกรอก/textarea/กล่องตัวเลือกหน้าร้านเป็นเหลี่ยม ขอบ `neutral-400`, กล่องแจ้งสถานะ (คืน/ยกเลิก/คูปอง) เป็นเทาอ่อนแทนสีเหลือง/เขียว, ป้าย SALE ใน PDP เป็น `#b00020` + mono · แค่ class ไม่แตะ logic · e2e cancel/selfrev/notify/addon/checkout ผ่าน
+  - **หมายเหตุสคริปต์ทดสอบ:** `search.mjs` และ `cart.mjs` สมมติข้อมูลชุดเดิม (6 สินค้า, ลิปบาล์มสต็อก 3) — dev DB ตอนนี้มีสินค้า "E2E Glow Serum" ค้างจากรอบก่อน จึงมีข้อที่ fail เรื่องจำนวน ไม่ใช่บั๊กของแอป
 - **กติกา commit:** ผู้ใช้สั่ง (2026-10-31) ให้ commit ทุกครั้งที่ทำงานเสร็จหนึ่งชิ้น — repo อยู่ที่ `website/` (commit แรก = baseline งานทั้งหมดก่อนหน้า)
 
 ## Return flow (คืนสินค้า) ✅

@@ -44,7 +44,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
     router.refresh();
   }
 
-  const input = "w-full rounded-lg border border-neutral-300 px-3 py-3 text-base outline-none focus:border-neutral-900";
+  const input = "w-full rounded-none border border-neutral-400 px-3 py-3 text-base outline-none focus:border-neutral-900";
   const button = "w-full rounded-full bg-neutral-900 py-3 font-medium text-white disabled:opacity-40";
 
   return (
@@ -55,7 +55,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
         <form onSubmit={sendCode} className="flex flex-col gap-3">
           <label htmlFor="phone" className="text-sm font-medium">Mobile number</label>
           <div className="flex gap-2">
-            <span className="flex items-center rounded-lg border border-neutral-300 px-3 text-neutral-500">+886</span>
+            <span className="flex items-center rounded-none border border-neutral-400 px-3 text-neutral-500">+886</span>
             <input id="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="912 345 678"
               value={phone} onChange={(e) => setPhone(e.target.value)} className={input} required />
           </div>
@@ -83,7 +83,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
         </button>
       )}
 
-      <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+      <p className="rounded-lg bg-neutral-100 p-3 text-xs text-neutral-800">
         <b>Scam alert:</b> 9Lab will never ask for your OTP code or ask you to use an ATM. Call 165 if in doubt.
       </p>
     </main>

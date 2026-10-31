@@ -35,7 +35,7 @@ export function WriteReview({ productId, initial }: { productId: number; initial
             <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setRating(n)} className={n <= rating ? "text-neutral-900" : "text-neutral-300"}>★</button>
           ))}
         </div>
-        <textarea name="body" defaultValue={initial?.body} required minLength={REVIEW.min} maxLength={REVIEW.max} rows={4} placeholder="Tell others what you think" aria-label="Your review" className="rounded-lg border border-neutral-300 px-3 py-2" />
+        <textarea name="body" defaultValue={initial?.body} required minLength={REVIEW.min} maxLength={REVIEW.max} rows={4} placeholder="Tell others what you think" aria-label="Your review" className="rounded-none border border-neutral-400 px-3 py-2" />
         <div className="flex flex-wrap items-center gap-2">
           {photos.map((u) => (
             <span key={u} className="relative">
