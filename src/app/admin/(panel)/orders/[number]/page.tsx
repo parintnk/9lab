@@ -15,6 +15,7 @@ import { RefundBadge, ReturnBadge, StatusBadge } from "../../_components/status-
 import { invoiceEnabled } from "@/lib/einvoice";
 import { logisticsOn } from "@/lib/logistics";
 import { LogisticsCard } from "./logistics-card";
+import { PackingSlip } from "./packing-slip";
 import { InvoiceRetry } from "./invoice-retry";
 import { OrderActions } from "./order-actions";
 
@@ -139,6 +140,14 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
           ret={o.returnStatus ? { status: o.returnStatus, reason: o.returnReason ?? "", note: o.returnNote ?? "", at: o.returnRequestedAt ? taipeiDateTime(o.returnRequestedAt) : "" } : null}
         />
       </div>
+
+      <PackingSlip
+        number={o.number} createdAt={o.createdAt} paidAt={o.paidAt} payment={PAYMENT_LABEL[o.paymentMethod ?? ""] ?? o.paymentMethod ?? "—"}
+        recipient={o.recipientName} phone={phone(o.recipientPhone)} shippingLabel={o.shipping === "cvs_711" ? "7-ELEVEN store pickup" : "Home delivery"}
+        deliverTo={o.shipping === "cvs_711" ? (o.storeName ? `${o.storeName} #${o.storeId}${o.address ? ` · ${o.address}` : ""}` : "Store chosen on the payment page") : o.address ?? "—"}
+        items={items} subtotal={o.subtotal} discount={o.discount} couponCode={o.couponCode} shippingFee={o.shippingFee} total={o.total}
+        invoiceNumber={o.invoiceNumber} trackingNo={o.logisticsNo}
+      />
     </div>
   );
 }
