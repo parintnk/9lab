@@ -6,6 +6,7 @@ import Link from "next/link";
 import { priceLines, type PricedLine } from "@/lib/cart-actions";
 import { nt, withPrices } from "@/lib/shop";
 import { useCart } from "../../cart-provider";
+import { ProductImage } from "../../product-image";
 
 type V = { id: number; name: string; price: number; compareAtPrice: number | null; stock: number };
 
@@ -83,26 +84,32 @@ function MiniCart({ variantId, onClose }: { variantId: number; onClose: () => vo
   return (
     <div className="fixed inset-0 z-30 flex items-end bg-black/40 md:items-center md:justify-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={t("Added to cart")} onClick={(e) => e.stopPropagation()}
-        className="w-full rounded-t-2xl bg-white p-5 md:max-w-sm md:rounded-2xl">
-        <div className="flex justify-between">
-          <p className="font-medium">✓ {t("Added to cart")}</p>
-          <button type="button" aria-label={t("Close")} onClick={onClose} className="text-xl leading-none">×</button>
+        className="w-full rounded-t-[20px] bg-white px-5 pt-2 pb-5 md:max-w-sm md:rounded-2xl">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-300 md:hidden" />
+        <div className="flex items-center justify-between">
+          <p className="font-semibold">✓ {t("Added to cart")}</p>
+          <button type="button" aria-label={t("Close")} onClick={onClose} className="grid size-8 place-items-center text-xl leading-none">×</button>
         </div>
         {added && (
-          <p className="mt-3 text-sm">
-            {added.productName}<br />
-            <span className="text-neutral-500">{t("Size: {size} · Qty {qty}", { size: added.variantName, qty: added.qty })}</span>
-          </p>
+          <div className="mt-3 flex gap-3 text-sm">
+            <ProductImage src={added.image} alt="" className="size-[72px] flex-none" />
+            <div className="min-w-0">
+              <p>{added.productName}</p>
+              <p className="mt-1 text-xs text-neutral-500">{added.variantName} · {t("Qty {qty}", { qty: added.qty })}</p>
+              <p className="mt-2 font-bold">{nt(added.price)}</p>
+            </div>
+          </div>
         )}
-        <p className={`mt-3 text-sm ${left <= 0 ? "text-green-700" : "text-neutral-600"}`}>
-          {left <= 0 ? `✓ ${t("Free shipping unlocked")}` : t("Add {amount} more for free shipping", { amount: nt(left) })}
-        </p>
-        <p className="mt-2 flex justify-between text-sm">
+        <div className="mt-4 bg-neutral-100 px-3 py-2.5 text-xs">
+          <p>{left <= 0 ? `✓ ${t("Free shipping unlocked")}` : t("Add {amount} more for free shipping", { amount: nt(left) })}</p>
+          <div className="mt-1.5 h-[3px] bg-neutral-300"><div className="h-full bg-neutral-900" style={{ width: `${Math.min(100, Math.max(0, (subtotal / rates.freeMin) * 100))}%` }} /></div>
+        </div>
+        <p className="mt-4 flex justify-between text-sm">
           <span>{t("Cart subtotal ({n} items)", { n: count })}</span><b>{nt(subtotal)}</b>
         </p>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <Link href="/cart" className="rounded-full border border-neutral-900 py-3 text-center font-medium">{t("View cart")}</Link>
-          <Link href="/cart" className="rounded-full bg-neutral-900 py-3 text-center font-medium text-white">{t("Checkout")}</Link>
+          <Link href="/cart" className="rounded-full border border-neutral-900 py-3 text-center text-sm font-semibold">{t("View cart")}</Link>
+          <Link href="/cart" className="rounded-full bg-neutral-900 py-3 text-center text-sm font-semibold text-white">{t("Checkout")}</Link>
         </div>
       </div>
     </div>

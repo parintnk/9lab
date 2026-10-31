@@ -21,10 +21,10 @@ const [c, p] = await ctx({ extraHTTPHeaders: { "accept-language": "en-US" } });
 await p.goto(B + "/"); await p.waitForLoadState("networkidle"); await p.keyboard.press("Escape"); // the welcome popup
 await p.click("button[aria-label=Menu]");
 ok((await p.locator("nav[role=dialog] >> text=Shop all").count()) === 1, "drawer in English");
-await p.click("nav[role=dialog] button:has-text('繁中')"); await p.waitForTimeout(1500);
+await p.click("nav[role=dialog] button[lang=zh-Hant]"); await p.waitForTimeout(1500);
 ok((await lang(p)) === "zh-Hant-TW", "switched to 繁中");
 ok((await p.locator("nav[role=dialog] >> text=所有商品").count()) === 1, "drawer in 繁中");
-ok((await p.locator("nav[role=dialog] button[aria-pressed=true]").textContent()) === "繁中", "current language marked");
+ok((await p.locator("nav[role=dialog] button[aria-pressed=true]").textContent()) === "繁體中文", "current language marked");
 await p.keyboard.press("Escape");
 await p.goto(B + "/login"); await p.waitForLoadState("networkidle"); ok((await p.textContent("h1")) === "歡迎回來", "still 繁中 on another page");
 ok((await p.locator("b:has-text(\"防詐騙提醒\")").count()) === 1 && (await p.locator("input#phone").count()) === 1, "scam alert translated");
@@ -38,7 +38,7 @@ ok((await p.textContent("h1")) === "Welcome back", "back to English");
 await p.locator("footer ul[aria-label=Language] button:has-text('繁體中文')").click(); await p.waitForTimeout(1500);
 await p.goto(B + "/"); await p.waitForLoadState("networkidle"); await p.keyboard.press("Escape"); // the welcome popup
 ok((await p.locator("text=每一滴都是科學").count()) === 1, "tagline translated");
-await p.click("button[aria-label=搜尋]"); ok((await p.locator("input[placeholder=搜尋商品]").count()) === 1, "search overlay translated");
+await p.click("button[aria-label=搜尋]"); ok((await p.locator("input[placeholder^=搜尋商品]").count()) === 1, "search overlay translated");
 await p.fill("input[type=search]", "serum"); await p.waitForSelector("[role=dialog] a[href^='/products/']"); ok((await p.locator("text=查看「serum」的所有結果").count()) === 1, "placeholder filled");
 await p.screenshot({ path: "e2e/out/i18n-zh-search.png", caret: "initial" });
 await p.keyboard.press("Escape");

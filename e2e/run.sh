@@ -12,3 +12,4 @@ for t in "${tests[@]}"; do
   clear; echo "== $t"
   timeout 240 node "e2e/$t.mjs" 2>&1 | grep -E "FAIL|^pass|errors:|Error|PASS" | head -6
 done
+clear; node scripts/seed-home.mjs >/dev/null 2>&1 # the search suite deletes the popular-searches setting

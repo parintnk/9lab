@@ -202,3 +202,6 @@ npm test                      # node --test (unit test *.test.ts)
 - `return_note` ลูกค้าเห็น ต่างจาก `admin_note` ที่ลูกค้าไม่เห็น
 - ceiling: คืนทั้งออเดอร์ · ไม่บังคับกรอบเวลาคืน (ยังไม่มีเวลาแต่ละสถานะ แอดมินตัดสินตอนอนุมัติ) · ไม่มีอีเมล/SMS แจ้ง · ไม่ผูกขนส่งคืน · คูปองที่ใช้ไปแล้วไม่คืน · ถูกปฏิเสธแล้วขอใหม่ไม่ได้ (ให้คุยทาง LINE)
 - ทดสอบ: unit 65 ข้อ · e2e 34 เช็คผ่าน console ว่าง (ปุ่มขอไม่ขึ้นที่ออเดอร์ paid และ request ปลอมถูกปฏิเสธ, เหตุผลสั้นถูกปฏิเสธ, ขอซ้ำไม่ได้, decline ไม่มีเหตุผลไม่ผ่าน, receive ก่อน approve ไม่ได้, รับของแบบไม่/คืนสต็อก, แต้มหักครั้งเดียว) · regression ออเดอร์ 43 ผ่าน
+
+### 2026-10-31 · Overlays like the prototype
+Compared with the prototype (390px shots): welcome popup (plain ×, "Already a member?" above button), hamburger drawer (no title, 52px rows, user icon, wide 3-language pill), search overlay (icon in input, Popular + Recent searches kept in localStorage `9lab:recent`), mini cart (image, price, free-shipping progress bar), member dropdown (compact). Not done: coupon-count badge in the member dropdown; Filter by skin/product type; 7-ELEVEN store page; guest checkout (decisions for 9Lab). Not yet compared: review write sheet, /pages/[slug]. `e2e/run.sh` re-seeds home data at the end (the search suite deletes the popular-searches setting).

@@ -24,13 +24,13 @@ export function WelcomePopup({ popup }: { popup: Popup }) {
   return (
     <dialog ref={ref} aria-labelledby="popup-title" onClose={remember}
       onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} // a click on the dark background
-      className="m-auto w-[min(92vw,26rem)] rounded-2xl p-0 backdrop:bg-black/60">
-      <div className="relative px-6 pt-10 pb-6 text-center">
-        <button type="button" aria-label={t("Close")} onClick={() => ref.current?.close()} className="absolute top-3 right-3 grid size-8 place-items-center rounded-full text-xl leading-none hover:bg-neutral-100">×</button>
-        <h2 id="popup-title" className="text-xl font-semibold">{popup.title}</h2>
-        <p className="mt-3 text-sm whitespace-pre-line text-neutral-600">{popup.text}</p>
-        <Link href={popup.link} onClick={() => ref.current?.close()} className="mt-6 block rounded-full bg-neutral-900 py-3 font-medium text-white">{popup.button}</Link>
-        <p className="mt-4 text-sm text-neutral-500">{t("Already a member?")} <Link href="/login" onClick={() => ref.current?.close()} className="underline">{t("Sign in")}</Link></p>
+      className="m-auto w-[min(92vw,26rem)] rounded-[28px] p-0 backdrop:bg-black/60">
+      <div className="relative px-6 pt-12 pb-6 text-center">
+        <button type="button" aria-label={t("Close")} onClick={() => ref.current?.close()} className="absolute top-4 right-5 grid size-8 place-items-center text-xl leading-none">×</button>
+        <h2 id="popup-title" className="text-lg font-bold">{popup.title}</h2>
+        <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-neutral-600">{popup.text}</p>
+        <p className="mt-5 text-sm text-neutral-500">{t("Already a member?")} <Link href="/login" onClick={() => ref.current?.close()} className="text-neutral-900 underline">{t("Sign in")}</Link></p>
+        <Link autoFocus href={popup.link} onClick={() => ref.current?.close()} className="mt-5 grid h-12 place-items-center rounded-full bg-neutral-900 text-sm font-semibold text-white">{popup.button}</Link>
       </div>
     </dialog>
   );

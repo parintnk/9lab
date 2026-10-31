@@ -27,17 +27,17 @@ export function AccountMenu({ member, items }: { member: { name: string; tier: s
     <div ref={box} className="relative">
       <button type="button" aria-label={t("Account")} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className="grid size-10 place-items-center"><UserIcon /></button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-60 rounded-lg border border-neutral-200 bg-white p-2 shadow-lg">
-          <p className="px-3 py-2">
-            <span className="block font-medium">{t("Hi, {name}", { name: member.name })}</span>
-            <span className="block text-xs text-neutral-500 first-letter:uppercase">{member.tier} · {member.points} {member.points === 1 ? t("point") : t("points")}</span>
+        <div className="absolute right-0 z-30 mt-1 w-[230px] border border-neutral-200 bg-white text-sm shadow-lg">
+          <p className="px-4 py-3.5">
+            <span className="block text-[13px] font-bold">{t("Hi, {name}", { name: member.name })}</span>
+            <span className="block text-xs font-normal text-neutral-500 first-letter:uppercase">{member.tier} · {member.points} {member.points === 1 ? t("point") : t("points")}</span>
           </p>
-          <ul className="border-t border-neutral-100 py-1">
+          <ul className="border-t border-neutral-200">
             {items.map((l) => (
-              <li key={l.id}><Link href={l.href} onClick={() => setOpen(false)} className="block rounded px-3 py-2 hover:bg-neutral-100">{l.label}</Link></li>
+              <li key={l.id}><Link href={l.href} onClick={() => setOpen(false)} className="block px-4 py-3.5 hover:bg-neutral-50">{l.label}</Link></li>
             ))}
           </ul>
-          <button type="button" className="block w-full rounded border-t border-neutral-100 px-3 py-2 text-left hover:bg-neutral-100"
+          <button type="button" className="block w-full border-t border-neutral-200 px-4 py-3.5 text-left text-neutral-500 hover:bg-neutral-50"
             onClick={async () => { await authClient.signOut(); setOpen(false); router.replace("/"); router.refresh(); }}>
             {t("Sign out")}
           </button>

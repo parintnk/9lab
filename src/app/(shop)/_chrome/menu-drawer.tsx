@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/client";
 import { LangSwitch } from "./lang-switch";
-import { ChevronLeft, ChevronRight, CloseIcon, MenuIcon } from "./icons";
+import { ChevronLeft, ChevronRight, CloseIcon, MenuIcon, UserIcon } from "./icons";
 
 export type DrawerCat = { id: number; parentId: number | null; name: string; slug: string };
 
@@ -24,7 +24,7 @@ export function MenuDrawer({ cats, signedIn }: { cats: DrawerCat[]; signedIn: bo
   const here = path.at(-1) ?? null;
   const rows = cats.filter((c) => c.parentId === (here?.id ?? null));
   const hasKids = (c: DrawerCat) => cats.some((x) => x.parentId === c.id);
-  const row = "flex h-12 w-full items-center justify-between px-5 text-left text-sm tracking-wide uppercase";
+  const row = "flex h-[52px] w-full items-center justify-between px-5 text-left text-[15px] tracking-[.04em] uppercase";
 
   return (
     <>
@@ -33,9 +33,8 @@ export function MenuDrawer({ cats, signedIn }: { cats: DrawerCat[]; signedIn: bo
         <div className="fixed inset-0 z-50">
           <button type="button" aria-label={t("Close menu")} onClick={close} className="absolute inset-0 bg-black/45" />
           <nav role="dialog" aria-modal="true" aria-label={t("Menu")} className="absolute inset-y-0 left-0 flex w-[84%] max-w-sm flex-col bg-white">
-            <div className="flex h-14 flex-none items-center border-b border-neutral-200 px-2">
+            <div className="flex h-14 flex-none items-center border-b border-neutral-100 px-3">
               <button type="button" aria-label={t("Close menu")} onClick={close} className="grid size-10 place-items-center"><CloseIcon /></button>
-              <span className="flex-1 pr-10 text-center text-lg font-extrabold tracking-wide">9LAB</span>
             </div>
             {here && (
               <button type="button" onClick={() => setPath((p) => p.slice(0, -1))} className="flex h-11 items-center gap-2 bg-neutral-100 px-5 font-mono text-xs tracking-wider uppercase"><ChevronLeft />{here.name}</button>
@@ -52,8 +51,8 @@ export function MenuDrawer({ cats, signedIn }: { cats: DrawerCat[]; signedIn: bo
               ))}
             </ul>
             <div className="flex-none border-t border-neutral-200 px-5 py-4 text-sm">
-              {signedIn ? <Link href="/member" onClick={close} className="flex items-center gap-2">{t("My account")}</Link> : <Link href="/login" onClick={close} className="flex items-center gap-2">{t("Sign in / up")}</Link>}
-              <LangSwitch className="mt-4" />
+              {signedIn ? <Link href="/member" onClick={close} className="flex items-center gap-3"><UserIcon className="!size-5" />{t("My account")}</Link> : <Link href="/login" onClick={close} className="flex items-center gap-3"><UserIcon className="size-5" />{t("Sign in / up")}</Link>}
+              <LangSwitch variant="wide" className="mt-4" />
             </div>
           </nav>
         </div>
