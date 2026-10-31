@@ -22,15 +22,15 @@ await p.fill("#phone", "0987 654 321"); await p.click("text=Continue"); await p.
 await p.fill("#code", sql("select split_part(value, chr(58), 1) from verification order by created_at desc limit 1")); await p.click("text=Verify");
 await p.waitForURL("**/checkout"); console.log("after login →", new URL(p.url()).pathname);
 
-// validation error keeps the inputs
-await p.fill("#recipientName", "Chen Mei-Ling"); await p.fill("#email", "mei@example.com");
+// two screens now: ① shipping method + recipient, ② contact / e-invoice / payment
+await p.click("text=7-ELEVEN store pickup"); await p.fill("#recipientName", "Chen Mei-Ling");
+console.log("Continue is enabled after choosing a method:", await p.locator("button:has-text('Continue')").isEnabled());
+await p.click("button:has-text('Continue')"); await p.waitForURL(/step=info/);
+await p.fill("#email", "mei@example.com");
 await p.click("text=Company Tax ID"); await p.fill("[name=invoiceValue]", "1234567"); await p.fill("[name=invoiceTitle]", "ACME");
 console.log("invalid tax id blocks submit:", await p.locator("[name=invoiceValue]").evaluate((e) => !e.checkValidity()));
 await p.fill("[name=invoiceValue]", "12345678");
 console.log("summary:", (await p.textContent("dl")).replace(/\s+/g, " "));
-await p.click("text=Home delivery");
-console.log("home summary:", (await p.textContent("dl")).replace(/\s+/g, " "));
-await p.click("text=7-ELEVEN store pickup");
 await p.check("[name=terms]");
 await p.screenshot({ path: "e2e/out/checkout.png", fullPage: true });
 await p.click("button:has-text('Place order')");

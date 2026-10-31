@@ -38,7 +38,7 @@ async function place(items, coupon) {
   await c.goto(B + "/cart"); await c.evaluate(() => localStorage.removeItem("9lab:coupon")); await c.reload(); await c.waitForSelector("text=Subtotal");
   if (coupon) { await c.fill("[aria-label='Discount code']", coupon); await c.click("button:has-text('Apply')"); await c.waitForSelector(`text=${coupon}`); await c.waitForTimeout(500); }
   await c.goto(B + "/checkout"); await c.waitForTimeout(1200);
-  await c.fill("#recipientName", "Chen Mei-Ling"); await c.fill("#email", "mei@example.com"); await c.check("[name=terms]");
+  await c.click("text=7-ELEVEN store pickup"); await c.fill("#recipientName", "Chen Mei-Ling"); await c.click("button:has-text('Continue')"); await c.waitForURL(/step=info/); await c.fill("#email", "mei@example.com"); await c.check("[name=terms]");
   await c.click("button:has-text('Place order')"); await c.waitForSelector("text=fake NewebPay");
   return { number: mpg().MerchantOrderNo, amt: +mpg().Amt };
 }

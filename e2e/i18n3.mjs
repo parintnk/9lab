@@ -22,13 +22,17 @@ for (const [loc, tag] of [["zh-TW", "繁"], ["zh-CN", "简"]]) {
   ok(!/Subtotal|Go to payment|Keep shopping|REWARDS|Discount code|Remove\b/.test(body), `${loc}: no English UI left in cart: ` + (body.match(/Subtotal|Go to payment|Keep shopping|REWARDS|Discount code|Remove\b/) || [""])[0]);
   await p.goto(B + "/checkout"); await p.waitForLoadState("networkidle"); await p.waitForTimeout(1000);
   body = await p.locator("body").innerText();
-  const left = body.match(/SHIPPING METHOD|RECIPIENT|CONTACT|E-INVOICE|PAYMENT|ORDER SUMMARY|PURCHASE NOTICE|Place order|Credit card|Member carrier|Back to cart|Subtotal|Recipient/);
-  ok(!left, `${loc}: no English UI left at checkout: ` + (left ? left[0] : ""));
+  const left1 = body.match(/Shipping method|SHIPPING METHOD|RECIPIENT|Order summary|Continue|Back to cart|Home delivery|Recipient|Pickup store/);
+  ok(!left1, `${loc}: no English UI left on checkout screen 1: ` + (left1 ? left1[0] : ""));
+  await p.locator("text=7-ELEVEN").first().click(); await p.fill("#recipientName", "Chen Mei-Ling");
+  await p.getByRole("button", { name: /Continue|繼續|继续/ }).click(); await p.waitForURL(/step=info/); await p.waitForTimeout(500);
+  body = await p.locator("body").innerText();
+  const left = body.match(/SHIPPING METHOD|SHIP TO|CONTACT|E-INVOICE|PAYMENT|ORDER SUMMARY|PURCHASE NOTICE|Place order|Credit card|Member carrier|Back to cart|Subtotal|Edit\b/);
+  ok(!left, `${loc}: no English UI left on checkout screen 2: ` + (left ? left[0] : ""));
   ok(/送出訂單|提交订单|送出订单|提交訂單/.test(body), `${loc}: place order button`);
   const terms = await p.locator("label:has(input[name=terms])").innerText();
   ok(/服務條款|服务条款/.test(terms) && /隱私權政策|隐私权政策|隱私政策|隐私政策/.test(terms), `${loc}: terms sentence: ${terms}`);
-  // validation error shown in the language
-  await p.fill("#recipientName", "Chen Mei-Ling"); await p.fill("#email", "mei@example.com"); await p.locator("input[name=terms]").check({ force: true });
+  await p.fill("#email", "mei@example.com"); await p.check("[name=terms]");
   if (loc === "zh-TW") await p.screenshot({ path: "e2e/out/i18n-zh-checkout.png", fullPage: true, caret: "initial" });
   sql(`delete from cart_item where user_id='${me}'`);
   await p.goto(B + "/cart"); await p.waitForLoadState("networkidle"); await p.waitForTimeout(600);

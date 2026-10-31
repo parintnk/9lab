@@ -164,7 +164,7 @@ await c.fill("#code", sql("select split_part(value, chr(58), 1) from verificatio
 await c.goto(B + "/products/e2e-glow-serum"); await c.click("button:has-text('30 ml')"); await c.click("text=ADD TO CART"); await c.click("[aria-label=Close]"); await c.waitForTimeout(800);
 sql(`update variant set price=480 where product_id=${pid} and name='30 ml'`);          // admin lowers the price (same effect as the edit form, which was tested above)
 await c.goto(B + "/cart"); await c.waitForSelector("text=Subtotal"); check("cart uses the new price", (await c.textContent("dl")).replace(/\s+/g, " ").includes("NT$480"), true);
-await c.goto(B + "/checkout"); await c.waitForTimeout(1000); await c.fill("#recipientName", "Chen"); await c.fill("#email", "mei@example.com"); await c.check("[name=terms]");
+await c.goto(B + "/checkout"); await c.waitForTimeout(1000); await c.click("text=7-ELEVEN store pickup"); await c.fill("#recipientName", "Chen"); await c.click("button:has-text('Continue')"); await c.waitForURL(/step=info/); await c.fill("#email", "mei@example.com"); await c.check("[name=terms]");
 await c.click("button:has-text('Place order')"); await c.waitForSelector("text=fake NewebPay");
 const d = createDecipheriv("aes-256-cbc", K, IV); const mpg = Object.fromEntries(new URLSearchParams(d.update(gw.get("TradeInfo"), "hex", "utf8") + d.final("utf8")));
 check("NewebPay Amt = new price + NT$60 shipping", +mpg.Amt, 540);

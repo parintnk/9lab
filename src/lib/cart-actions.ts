@@ -9,7 +9,7 @@ import { MAX_QTY } from "./shop";
 
 export type Line = { variantId: number; qty: number };
 export type PricedLine = Line & {
-  slug: string; productName: string; variantName: string;
+  productId: number; slug: string; productName: string; variantName: string;
   price: number; compareAtPrice: number | null; stock: number; image: string | null;
   dealOff: number; // add-on deal: NT$ off for one unit of this line (0 = none); see addon-core.ts
 };
@@ -45,7 +45,7 @@ export async function priceLines(raw: unknown): Promise<PricedLine[]> {
   if (!lines.length) return [];
   const rows = await db
     .select({
-      variantId: variant.id, variantName: variant.name, price: variant.price, compareAtPrice: variant.compareAtPrice,
+      variantId: variant.id, productId: product.id, variantName: variant.name, price: variant.price, compareAtPrice: variant.compareAtPrice,
       stock: variant.stock, slug: product.slug, productName: product.name, images: product.images,
     })
     .from(variant).innerJoin(product, eq(variant.productId, product.id))

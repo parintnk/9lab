@@ -1,171 +1,234 @@
 "use client";
-import { useT } from "@/i18n/client";
-import { lineTotal } from "@/lib/addon-core";
+import { useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useT } from "@/i18n/client";
+import { lineTotal } from "@/lib/addon-core";
 import type { PricedLine } from "@/lib/cart-actions";
 import { nt, pointsFor, SHIPPING, shippingFee, type Rates, type ShippingMethod } from "@/lib/shop";
 import { TW_CITIES } from "@/lib/tw";
 import { LegalLink, type Legal } from "../_chrome/legal-link";
+import { Stepper } from "../_chrome/stepper";
 import { CouponBox } from "../cart/coupon-box";
 import { useCoupon } from "../use-coupon";
 import { placeOrder, type PlaceState } from "./actions";
 
 type Me = { email: string; name: string; phone: string; city: string; district: string; street: string; newsOptIn: boolean; termsAccepted: boolean };
 
-const field = "w-full rounded-none border border-neutral-400 px-3 py-2.5 outline-none focus:border-neutral-900 user-invalid:border-red-500";
-const label = "mb-1 block text-sm font-medium";
-const section = "mt-6 flex flex-col gap-3 border-t border-neutral-200 pt-6";
-const h2 = "text-xs font-semibold tracking-wider text-neutral-500";
+const field = "h-11 w-full rounded-none border border-[#bdbdbd] px-3 text-[13px] outline-none focus:border-neutral-900 user-invalid:border-red-500";
+const lab = "mb-1.5 block text-[12px] text-[#555]";
+const h2 = "text-[11px] font-semibold tracking-[.14em] text-[#666]";
+const pill = "grid h-12 w-full place-items-center rounded-full text-[14px] font-medium tracking-[.04em]";
 
 const INVOICE = [["member", "Member carrier"], ["mobile_barcode", "Mobile barcode"], ["tax_id", "Company Tax ID"], ["donate", "Donate"]] as const;
-const PAYMENT = [["CREDIT", "Credit card"], ["LINEPAY", "LINE Pay"], ["APPLEPAY", "Apple Pay"], ["VACC", "ATM transfer · pay within 24 hrs"]] as const;
+const PAYMENT = [["LINEPAY", "LINE Pay"], ["CREDIT", "Credit card"], ["APPLEPAY", "Apple Pay"], ["VACC", "ATM transfer · pay within 24 hrs"]] as const;
 
 const noop = () => () => {};
+const dot = (on: boolean) => `grid size-[18px] flex-none place-items-center rounded-full border ${on ? "border-[5px] border-neutral-900" : "border-[#999]"}`;
 
+// Prototype 1.6 + 1.9, two screens under step ② "Shipping info" (?step=shipping | info). Both live in ONE form, so nothing
+// typed is lost between them; the server still gets everything in a single placeOrder call.
 export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: PricedLine[]; me: Me; rates: Rates; notice: string; legal: Legal }) {
   const t = useT();
+  const router = useRouter();
+  const step = useSearchParams().get("step") === "info" ? "info" : "shipping";
   const [state, action, pending] = useActionState<PlaceState, FormData>(placeOrder, null);
-  const [shipping, setShipping] = useState<ShippingMethod>("cvs_711");
+  const [shipping, setShipping] = useState<ShippingMethod | null>(null);
+  const [name, setName] = useState(me.name);
+  const [phone, setPhone] = useState(me.phone);
+  const [city, setCity] = useState(me.city);
+  const [district, setDistrict] = useState(me.district);
+  const [street, setStreet] = useState(me.street);
   const [invoice, setInvoice] = useState<string>("member");
+  const [payment, setPayment] = useState<string>("CREDIT");
+  const [sumOpen, setSumOpen] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const gatewayForm = useRef<HTMLFormElement>(null);
-
   // WF 1.9: Apple Pay only on Safari / iOS (false during SSR, real value after hydration)
   const applePay = useSyncExternalStore(noop, () => "ApplePaySession" in window, () => false);
   useEffect(() => { if (state?.fields) gatewayForm.current?.submit(); }, [state]);
+  useEffect(() => { if (step === "info" && !shipping) router.replace("/checkout"); }, [step, shipping, router]); // a reload on screen 2 starts again at screen 1
 
-  const subtotal = lines.reduce((t, l) => t + lineTotal(l), 0);
-  const coupon = useCoupon(shipping, subtotal); // the server recomputes all of this in placeOrder
+  const subtotal = lines.reduce((s, l) => s + lineTotal(l), 0);
+  const coupon = useCoupon(shipping ?? undefined, subtotal); // the server recomputes all of this in placeOrder
   const discount = coupon.ok?.discount ?? 0;
-  const fee = coupon.ok?.shippingFee ?? shippingFee(shipping, subtotal, rates);
+  const fee = shipping ? (coupon.ok?.shippingFee ?? shippingFee(shipping, subtotal, rates)) : 0;
+  const total = subtotal - discount + fee;
+  const count = lines.reduce((s, l) => s + l.qty, 0);
   const busy = pending || !!state?.fields;
+
+  // "Continue": check only the screen-1 fields (the screen-2 ones are still empty), then go on.
+  const next = () => {
+    const mine = form.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-step=shipping]") ?? [];
+    for (const el of mine) if (el.offsetParent !== null && !el.reportValidity()) return;
+    router.push("/checkout?step=info");
+  };
+
+  const summary = (
+    <>
+      <ul className="flex flex-col gap-2 text-[13px]">
+        {lines.map((l) => (
+          <li key={l.variantId} className="flex justify-between gap-3">
+            <span className="text-[#555]">{l.productName} · {l.variantName} × {l.qty}{l.dealOff > 0 && ` · ${t("ADD-ON PRICE")}`}</span><span>{nt(lineTotal(l))}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 
   return (
     <>
+      <Stepper step={2} />
       {/* onSubmit, not action=: React resets the form after an action, which would wipe it on a validation error */}
-      <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }}>
-        {/* WF 1.6 · shipping method */}
-        <fieldset className={section}>
-          <legend className={h2}>{t("SHIPPING METHOD")}</legend>
-          {(Object.keys(SHIPPING) as ShippingMethod[]).map((m) => (
-            <label key={m} className="flex items-start gap-3 rounded-none border border-neutral-400 p-3 has-checked:border-neutral-900">
-              <input type="radio" name="shipping" value={m} checked={shipping === m} onChange={() => setShipping(m)} className="mt-1" />
-              <span className="text-sm">
-                <b className="font-medium">{t(SHIPPING[m].label)}</b>
-                <span className="block text-neutral-500">{t("{fee} · free over {min} · {days} days", { fee: nt(rates.fee[m]), min: nt(rates.freeMin), days: m === "home" ? "1–3" : "2–4" })}</span>
-                {m === "cvs_711" && <span className="block text-neutral-500">{t("You pick the store on the payment page.")}</span>}
-              </span>
-            </label>
-          ))}
-          <p className="text-sm text-neutral-500">ⓘ {t("All orders are prepaid. Cash on delivery is not available.")}</p>
-        </fieldset>
+      <form ref={form} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="px-4">
+        {shipping && <input type="hidden" name="shipping" value={shipping} />}
 
-        {/* WF 1.7 recipient · home address */}
-        <fieldset className={section}>
-          <legend className={h2}>{t("RECIPIENT")}</legend>
-          <div>
-            <label htmlFor="recipientName" className={label}>{t("Recipient name")} *</label>
-            <input id="recipientName" name="recipientName" defaultValue={me.name} required maxLength={30} autoComplete="name" className={field} />
-            {shipping === "cvs_711" && <p className="mt-1 text-xs text-neutral-500">{t("Name must match the ID shown at pickup.")}</p>}
-          </div>
-          <div>
-            <label htmlFor="recipientPhone" className={label}>{t("Recipient mobile")} *</label>
-            <input id="recipientPhone" name="recipientPhone" type="tel" defaultValue={me.phone} required pattern="0?9[\d ]{8,10}" autoComplete="tel-national" className={field} />
-          </div>
-          {shipping === "home" && (
-            <>
-              <select name="city" defaultValue={me.city} required className={field} aria-label={t("City")}>
-                <option value="">{t("City / County")}</option>
-                {TW_CITIES.map((c) => <option key={c}>{c}</option>)}
-              </select>
-              <input name="district" defaultValue={me.district} required placeholder={t("District")} maxLength={50} aria-label={t("District")} className={field} />
-              <input name="street" defaultValue={me.street} required placeholder={t("Street address")} maxLength={200} autoComplete="street-address" aria-label={t("Street address")} className={field} />
-            </>
-          )}
-        </fieldset>
+        {/* ── screen 1 · Shipping method ─────────────────────────────── */}
+        <div hidden={step !== "shipping"} className="flex flex-col gap-3.5 py-5">
+          <h1 className="text-[20px] font-bold">{t("Shipping method")}</h1>
+          {(Object.keys(SHIPPING) as ShippingMethod[]).map((m) => {
+            const on = shipping === m;
+            return (
+              <div key={m} className={`flex cursor-pointer flex-col gap-3 p-3.5 ${on ? "border border-neutral-900" : "border border-[#ddd]"}`} onClick={() => setShipping(m)}>
+                <label className="flex cursor-pointer gap-2.5">
+                  <input type="radio" name="shippingChoice" checked={on} onChange={() => setShipping(m)} className="sr-only" />
+                  <i className={`${dot(on)} mt-0.5`} />
+                  <span className="flex flex-1 flex-col gap-[3px]">
+                    <b className="text-[14px]">{t(SHIPPING[m].label)}</b>
+                    <span className="text-[12px] text-[#666]">{t("{fee} · free over {min} · {days} days", { fee: nt(rates.fee[m]), min: nt(rates.freeMin), days: m === "home" ? "1–3" : "2–4" })}</span>
+                  </span>
+                </label>
+                {on && m === "cvs_711" && <div className="bg-[#f3f3f3] px-3 py-2.5 text-[13px] text-[#777]">{t("Pickup store: you choose it on the payment page")}</div>}
+              </div>
+            );
+          })}
 
-        {/* WF 1.9 · contact, e-invoice, payment */}
-        <div className={section}>
-          <h2 className={h2}>{t("CONTACT")}</h2>
-          <div>
-            <label htmlFor="email" className={label}>{t("Email")} *</label>
-            <input id="email" name="email" type="email" defaultValue={me.email} required autoComplete="email" className={field} />
-            <p className="mt-1 text-xs text-neutral-500">{t("Order confirmation and e-invoice are sent here.")}</p>
-          </div>
-        </div>
-
-        <fieldset className={section}>
-          <legend className={h2}>{t("E-INVOICE")}</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {INVOICE.map(([v, lab]) => (
-              <label key={v} className="flex items-center gap-2 rounded-none border border-neutral-400 p-2.5 text-sm has-checked:border-neutral-900">
-                <input type="radio" name="invoiceType" value={v} checked={invoice === v} onChange={() => setInvoice(v)} /> {t(lab)}
-              </label>
-            ))}
-          </div>
-          {invoice === "mobile_barcode" && (
-            <input key={invoice} name="invoiceValue" required pattern="/[0-9A-Za-z.+\-]{7}" placeholder={t("Barcode e.g. /ABC+123")} aria-label={t("Mobile barcode")} className={field} />
-          )}
-          {invoice === "tax_id" && (
-            <div className="grid grid-cols-2 gap-2">
-              <input key={invoice} name="invoiceValue" required pattern="\d{8}" inputMode="numeric" placeholder={t("Tax ID (8 digits)")} aria-label={t("Company tax ID")} className={field} />
-              <input name="invoiceTitle" required maxLength={60} placeholder={t("Company name")} aria-label={t("Company name")} className={field} />
+          {shipping && (
+            <div className="flex flex-col gap-3.5">
+              <div className={h2}>{t("RECIPIENT")}</div>
+              <div>
+                <label htmlFor="recipientName" className={lab}>{t("Recipient name")}</label>
+                <input id="recipientName" name="recipientName" data-step="shipping" value={name} onChange={(e) => setName(e.target.value)} required maxLength={30} autoComplete="name" placeholder={t("Full name as on ID")} className={field} />
+                {shipping === "cvs_711" && <p className="mt-1.5 text-[11px] text-[#777]">{t("Name must match the ID shown at pickup.")}</p>}
+              </div>
+              <div>
+                <label htmlFor="recipientPhone" className={lab}>{t("Recipient mobile")}</label>
+                <input id="recipientPhone" name="recipientPhone" data-step="shipping" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required pattern="0?9[\d ]{8,10}" autoComplete="tel-national" placeholder="09xx xxx xxx" className={field} />
+              </div>
+              {shipping === "home" && (
+                <>
+                  <select name="city" data-step="shipping" value={city} onChange={(e) => setCity(e.target.value)} required className={`${field} bg-white`} aria-label={t("City")}>
+                    <option value="">{t("City / County")}</option>
+                    {TW_CITIES.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                  <input name="district" data-step="shipping" value={district} onChange={(e) => setDistrict(e.target.value)} required placeholder={t("District")} maxLength={50} aria-label={t("District")} className={field} />
+                  <input name="street" data-step="shipping" value={street} onChange={(e) => setStreet(e.target.value)} required placeholder={t("Street address")} maxLength={200} autoComplete="street-address" aria-label={t("Street address")} className={field} />
+                </>
+              )}
             </div>
           )}
-          {invoice === "donate" && (
-            <input key={invoice} name="invoiceValue" required pattern="\d{3,7}" inputMode="numeric" placeholder={t("Love code (3–7 digits)")} aria-label={t("Love code")} className={field} />
-          )}
-        </fieldset>
 
-        <fieldset className={section}>
-          <legend className={h2}>{t("PAYMENT")}</legend>
-          {PAYMENT.filter(([v]) => v !== "APPLEPAY" || applePay).map(([v, lab], i) => (
-            <label key={v} className="flex items-center gap-3 rounded-none border border-neutral-400 p-3 text-sm has-checked:border-neutral-900">
-              <input type="radio" name="payment" value={v} defaultChecked={i === 0} required /> {t(lab)}
+          <div className="flex gap-2 bg-[#f3f3f3] p-3 text-[12px] leading-normal">
+            <span className="grid size-4 flex-none place-items-center rounded-full border border-[#555] text-[10px] leading-none">i</span>
+            <span>{t("All orders are prepaid. Cash on delivery is not available.")}</span>
+          </div>
+          <button type="button" onClick={() => setSumOpen((o) => !o)} aria-expanded={sumOpen} className="flex h-[52px] items-center justify-between border-y border-[#ddd] text-[13px]">
+            <span>{t("Order summary · {n} items", { n: count })} {sumOpen ? "⌃" : "⌄"}</span><b>{nt(total)}</b>
+          </button>
+          {sumOpen && <div className="-mt-1.5 flex flex-col gap-2">{summary}<div className="flex justify-between text-[13px]"><span className="text-[#555]">{t("Shipping")}</span><span>{fee ? nt(fee) : t("Free")}</span></div></div>}
+          <button type="button" disabled={!shipping} onClick={next} className={`${pill} mt-2 ${shipping ? "bg-neutral-900 text-white hover:bg-neutral-700" : "bg-[#e3e3e3] text-[#999]"}`}>{t("Continue")}</button>
+          <Link href="/cart" className="mb-4 text-center text-[13px] underline">← {t("Back to cart")}</Link>
+        </div>
+
+        {/* ── screen 2 · Info & payment ──────────────────────────────── */}
+        <div hidden={step !== "info"} className="flex flex-col gap-5 py-5">
+          <div>
+            <div className={`${h2} mb-2`}>{t("CONTACT")}</div>
+            <input id="email" name="email" type="email" defaultValue={me.email} required autoComplete="email" placeholder={t("Email address")} aria-label={t("Email")} className={field} />
+            <p className="mt-2 text-[12px] text-[#777]">{t("Order confirmation and e-invoice are sent here.")}</p>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between"><span className={h2}>{t("SHIP TO")}</span><Link href="/checkout" className="text-[12px] underline">{t("Edit")}</Link></div>
+            <div className="flex flex-col gap-1 bg-[#f3f3f3] p-3 text-[13px] leading-snug">
+              <span>{shipping === "home" ? `${city}${district}${street}` : t("7-ELEVEN · store chosen on the payment page")}</span>
+              <span className="text-[#555]">{name} · {phone}</span>
+            </div>
+          </div>
+
+          <fieldset>
+            <legend className={`${h2} mb-2`}>{t("E-INVOICE")}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {INVOICE.map(([v, text]) => (
+                <label key={v} className="cursor-pointer">
+                  <input type="radio" name="invoiceType" value={v} checked={invoice === v} onChange={() => setInvoice(v)} className="peer sr-only" />
+                  <span className="grid h-12 place-items-center border border-[#bdbdbd] text-[13px] peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white">{t(text)}</span>
+                </label>
+              ))}
+            </div>
+            {invoice === "mobile_barcode" && <input key={invoice} name="invoiceValue" required pattern="/[0-9A-Za-z.+\-]{7}" placeholder={t("Mobile barcode e.g. /ABC+123")} aria-label={t("Mobile barcode")} className={`${field} mt-2`} />}
+            {invoice === "tax_id" && (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <input key={invoice} name="invoiceValue" required pattern="\d{8}" inputMode="numeric" placeholder={t("Tax ID (8 digits)")} aria-label={t("Company tax ID")} className={field} />
+                <input name="invoiceTitle" required maxLength={60} placeholder={t("Company name")} aria-label={t("Company name")} className={field} />
+              </div>
+            )}
+            {invoice === "donate" && <input key={invoice} name="invoiceValue" required pattern="\d{3,7}" inputMode="numeric" placeholder={t("Love code (3–7 digits)")} aria-label={t("Love code")} className={`${field} mt-2`} />}
+          </fieldset>
+
+          <fieldset>
+            <legend className={`${h2} mb-2`}>{t("PAYMENT")}</legend>
+            <div className="border border-[#ddd]">
+              {PAYMENT.filter(([v]) => v !== "APPLEPAY" || applePay).map(([v, text]) => (
+                <label key={v} className={`block cursor-pointer border-b border-[#eee] px-3.5 py-3 text-[14px] last:border-b-0 ${payment === v ? "bg-[#f6f6f6]" : ""}`}>
+                  <input type="radio" name="payment" value={v} checked={payment === v} onChange={() => setPayment(v)} required className="sr-only" />
+                  <span className="flex items-center gap-3"><i className={dot(payment === v)} /><span className={payment === v ? "font-bold" : ""}>{t(text)}</span></span>
+                  {payment === v && v === "CREDIT" && <span className="mt-2 block pl-[30px] text-[12px] font-normal text-[#777]">{t("Card details are entered on NewebPay's secure page, never on 9Lab.")}</span>}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-col gap-3">
+            <div className={h2}>{t("ORDER SUMMARY")}</div>
+            {summary}
+            <div>
+              <div className="mb-1.5 text-[12px] text-[#555]">{t("Discount code")}</div>
+              <CouponBox c={coupon} />
+            </div>
+            {coupon.ok && <input type="hidden" name="coupon" value={coupon.code ?? ""} />}
+            {/* what the customer is looking at; if prices moved since, the server refuses instead of charging a different amount */}
+            <input type="hidden" name="expectedTotal" value={total} />
+            <dl className="flex flex-col gap-2 bg-[#f6f6f6] p-4 text-[13px]">
+              <div className="flex justify-between"><dt>{t("Subtotal")}</dt><dd>{nt(subtotal)}</dd></div>
+              {discount > 0 && <div className="flex justify-between"><dt>{t("Coupon {code}", { code: coupon.code ?? "" })}</dt><dd>−{nt(discount)}</dd></div>}
+              {coupon.ok?.gift && <div className="flex justify-between"><dt>{t("Free gift")}</dt><dd>{coupon.ok.gift}</dd></div>}
+              <div className="flex justify-between"><dt>{t("Shipping")}</dt><dd>{fee ? nt(fee) : t("Free")}</dd></div>
+              <i className="h-px bg-[#ddd]" />
+              <div className="flex justify-between text-[16px] font-bold"><dt>{t("Total")}</dt><dd>{nt(total)}</dd></div>
+            </dl>
+            <p className="text-[13px] text-[#555]">{t("You'll earn {n} points.", { n: pointsFor(subtotal) })}</p>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <div className={h2}>{t("PURCHASE NOTICE")}</div>
+            <p className="text-[13px] leading-[1.55] whitespace-pre-line text-[#444]">{notice}</p>
+            <label className="flex items-start gap-2 text-[13px]">
+              <input type="checkbox" name="newsOptIn" defaultChecked={me.newsOptIn} className="mt-1" /> {t("Send me news and offers (optional)")}
             </label>
-          ))}
-          <p className="text-xs text-neutral-500">{t("Card details are entered on NewebPay's secure page, never on 9Lab.")}</p>
-        </fieldset>
+            <label className="flex items-start gap-2 text-[13px]">
+              <input type="checkbox" name="terms" defaultChecked={me.termsAccepted} required className="mt-1" /> <span>{t("I agree to the {terms} and {privacy}.").split(/(\{terms\}|\{privacy\})/).map((part, i) => part === "{terms}" ? <LegalLink key={i} live={legal.terms} slug="terms-of-service">{t("Terms of Service")}</LegalLink> : part === "{privacy}" ? <LegalLink key={i} live={legal.privacy} slug="privacy-policy">{t("Privacy Policy")}</LegalLink> : part)} *</span>
+            </label>
+          </div>
 
-        <div className={section}>
-          <h2 className={h2}>{t("ORDER SUMMARY")}</h2>
-          <ul className="flex flex-col gap-1 text-sm">
-            {lines.map((l) => (
-              <li key={l.variantId} className="flex justify-between gap-3">
-                <span>{l.productName} · {l.variantName} × {l.qty}{l.dealOff > 0 && ` · ${t("ADD-ON PRICE")}`}</span><span>{nt(lineTotal(l))}</span>
-              </li>
-            ))}
-          </ul>
-          <CouponBox c={coupon} />
-          {coupon.ok && <input type="hidden" name="coupon" value={coupon.code ?? ""} />}
-          {/* what the customer is looking at; if prices moved since, the server refuses instead of charging a different amount */}
-          <input type="hidden" name="expectedTotal" value={subtotal - discount + fee} />
-          <dl className="grid grid-cols-2 gap-y-1 text-sm">
-            <dt>{t("Subtotal")}</dt><dd className="text-right">{nt(subtotal)}</dd>
-            {discount > 0 && <><dt className="text-green-700">{t("Coupon {code}", { code: coupon.code ?? "" })}</dt><dd className="text-right text-green-700">−{nt(discount)}</dd></>}
-            {coupon.ok?.gift && <><dt className="text-green-700">{t("Free gift")}</dt><dd className="text-right text-green-700">{coupon.ok.gift}</dd></>}
-            <dt>{t("Shipping")}</dt><dd className="text-right">{fee ? nt(fee) : t("Free")}</dd>
-            <dt className="font-semibold">{t("Total")}</dt><dd className="text-right font-semibold">{nt(subtotal - discount + fee)}</dd>
-          </dl>
-          <p className="text-sm text-neutral-500">{t("You'll earn {n} points.", { n: pointsFor(subtotal) })}</p>
+          <div>
+            <button disabled={busy} className={`${pill} bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40`}>
+              {busy ? t("Going to payment…") : t("Place order · {amount}", { amount: nt(total) })}
+            </button>
+            <p role="alert" className="mt-2 text-center text-[13px] text-red-600">{state?.error ? t(state.error) : null}</p>
+            <Link href="/checkout" className="mt-2 mb-4 block text-center text-[13px] underline">← {t("Back")}</Link>
+          </div>
         </div>
-
-        <div className={section}>
-          <h2 className={h2}>{t("PURCHASE NOTICE")}</h2>
-          <p className="text-sm whitespace-pre-line text-neutral-600">{notice}</p>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="newsOptIn" defaultChecked={me.newsOptIn} className="mt-1" /> {t("Send me news and offers (optional)")}
-          </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="terms" defaultChecked={me.termsAccepted} required className="mt-1" /> <span>{t("I agree to the {terms} and {privacy}.").split(/(\{terms\}|\{privacy\})/).map((part, i) => part === "{terms}" ? <LegalLink key={i} live={legal.terms} slug="terms-of-service">{t("Terms of Service")}</LegalLink> : part === "{privacy}" ? <LegalLink key={i} live={legal.privacy} slug="privacy-policy">{t("Privacy Policy")}</LegalLink> : part)} *</span>
-          </label>
-        </div>
-
-        <button disabled={busy} className="mt-6 w-full rounded-full bg-neutral-900 py-3.5 font-medium text-white disabled:opacity-40">
-          {busy ? t("Going to payment…") : t("Place order · {amount}", { amount: nt(subtotal - discount + fee) })}
-        </button>
-        <p role="alert" className="mt-2 text-center text-sm text-red-600">{state?.error ? t(state.error) : null}</p>
-        <Link href="/cart" className="mt-3 block text-center text-sm text-neutral-500 underline">← {t("Back to cart")}</Link>
       </form>
 
       {state?.fields && (

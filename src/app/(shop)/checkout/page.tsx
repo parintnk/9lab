@@ -22,10 +22,10 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   if (!lines.length) redirect("/cart");
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-6">
-      <h1 className="text-center text-[15px] font-semibold tracking-[.16em] uppercase">{t("Checkout")}</h1>
+    <main className="mx-auto w-full max-w-2xl">
+      <h1 className="sr-only">{t("Checkout")}</h1>
       {typeof failed === "string" && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{t("Payment failed: {reason}. Your cart is kept — try again.", { reason: failed })}</p>
+        <p role="alert" className="mx-4 mt-4 bg-red-50 px-3 py-2.5 text-sm text-red-700">{t("Payment failed: {reason}. Your cart is kept — try again.", { reason: failed })}</p>
       )}
       <CheckoutForm
         lines={lines} rates={rates} notice={purchaseNotice} legal={await liveLegal()}

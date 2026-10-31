@@ -7,6 +7,7 @@ import { priceLines, type PricedLine } from "@/lib/cart-actions";
 import { nt, pointsFor, withPrices } from "@/lib/shop";
 import { useCart } from "../cart-provider";
 import { ProductImage } from "../product-image";
+import { Stepper } from "../_chrome/stepper";
 import { useCoupon } from "../use-coupon";
 import type { DealCard } from "@/lib/addon-db";
 import { AddonDeals } from "./addon-deals";
@@ -16,7 +17,7 @@ import { loadDeals } from "./deals-action";
 // WF 1.5 · cart (step 1)
 export default function CartPage() {
   const t = useT();
-  const { lines, setQty, rates } = useCart();
+  const { lines, setQty, rates, favorites, toggleFavorite } = useCart();
   const [fetched, setFetched] = useState<PricedLine[] | null>(null);
   const [deals, setDeals] = useState<DealCard[]>([]);
   const [undo, setUndo] = useState<{ variantId: number; qty: number; name: string } | null>(null);
@@ -30,7 +31,7 @@ export default function CartPage() {
     return () => clearTimeout(t);
   }, [undo]);
 
-  if (!fetched) return <main className="p-5 text-sm text-neutral-500">{t("Loading cart…")}</main>;
+  if (!fetched) return <main><Stepper step={1} /><p className="p-5 text-sm text-neutral-500">{t("Loading cart…")}</p></main>;
   const priced = withPrices(lines, fetched);
 
   const buyable = priced.filter((l) => l.qty > 0);
@@ -38,75 +39,86 @@ export default function CartPage() {
   const count = buyable.reduce((s, l) => s + l.qty, 0);
   const left = rates.freeMin - subtotal;
 
+  const empty = priced.length === 0;
+  const box = "flex flex-col gap-2 p-4 text-[13px]";
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-6">
-      <h1 className="text-center text-[15px] font-semibold tracking-[.16em] uppercase">{t("Cart ({n})", { n: count })}</h1>
-
-      {priced.length === 0 ? (
-        <div className="mt-10 text-center">
-          <p className="text-neutral-500">{t("Your cart is empty")}</p>
-          <Link href="/products" className="mt-4 inline-block rounded-full bg-neutral-900 px-6 py-3 font-medium text-white">{t("Shop now")}</Link>
+    <main className="mx-auto w-full max-w-2xl">
+      <Stepper step={1} />
+      {empty ? (
+        <div className="flex flex-col items-center gap-3.5 px-6 py-20 text-center">
+          <b className="text-[20px]">{t("Your cart is empty")}</b>
+          <span className="text-[13px] text-[#666]">{t("Find something for your skin.")}</span>
+          <Link href="/products" className="grid h-12 w-[200px] place-items-center rounded-full bg-neutral-900 text-[14px] text-white">{t("Shop now")}</Link>
         </div>
       ) : (
-        <>
-          <ul className="mt-4 divide-y divide-neutral-200">
+        <div className="flex flex-col gap-4 p-4">
+          <h1 className="text-[20px] font-bold">{t("Cart ({n})", { n: count })}</h1>
+          <ul className="flex flex-col gap-4">
             {priced.map((l) => (
-              <li key={l.variantId} className="flex gap-3 py-4">
-                <Link href={`/products/${l.slug}`}><ProductImage src={l.image} alt={l.productName} className="size-20 rounded-lg" /></Link>
-                <div className="flex-1">
-                  <Link href={`/products/${l.slug}`} className="text-sm leading-snug">{l.productName}</Link>
-                  <p className="text-xs text-neutral-500">{t("Size: {size}", { size: l.variantName })}</p>
+              <li key={l.variantId} className="flex gap-3 border-b border-[#eee] pb-4">
+                <Link href={`/products/${l.slug}`} className="flex-none"><ProductImage src={l.image} alt={l.productName} className="size-[84px]" /></Link>
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Link href={`/products/${l.slug}`} className="text-[13px]">{l.productName}</Link>
+                  <span className="text-[12px] text-[#777]">{l.variantName}</span>
                   {l.qty === 0 ? (
-                    <p className="mt-2 text-sm text-red-600">{t("Sold out")}</p>
+                    <p className="text-sm text-red-600">{t("Sold out")}</p>
                   ) : (
-                    <div className="mt-2 flex items-center justify-between">
-                      <div className="flex items-center rounded-full border border-neutral-300 text-sm">
-                        <button type="button" aria-label={t("Decrease")} disabled={l.qty <= 1} onClick={() => setQty(l.variantId, l.qty - 1)} className="px-3 py-1 disabled:text-neutral-300">−</button>
-                        <span className="w-6 text-center">{l.qty}</span>
-                        <button type="button" aria-label={t("Increase")} disabled={l.qty >= l.stock} onClick={() => setQty(l.variantId, l.qty + 1)} className="px-3 py-1 disabled:text-neutral-300">+</button>
+                    <div className="flex items-center justify-between">
+                      <div className="flex h-8 w-[100px] items-center justify-between border border-neutral-900 text-[13px]">
+                        <button type="button" aria-label={t("Decrease")} disabled={l.qty <= 1} onClick={() => setQty(l.variantId, l.qty - 1)} className="grid h-[30px] w-8 place-items-center disabled:text-neutral-300">−</button>
+                        <span>{l.qty}</span>
+                        <button type="button" aria-label={t("Increase")} disabled={l.qty >= l.stock} onClick={() => setQty(l.variantId, l.qty + 1)} className="grid h-[30px] w-8 place-items-center disabled:text-neutral-300">+</button>
                       </div>
-                      <p className="text-sm font-semibold">
-                        {l.dealOff > 0 && <span className="mr-1.5 inline-block whitespace-nowrap bg-neutral-900 px-1.5 py-0.5 align-middle font-mono text-[10px] font-normal tracking-[.06em] text-white">{t("ADD-ON PRICE")}</span>}
-                        {(l.compareAtPrice || l.dealOff > 0) && <s className="mr-1.5 font-normal text-neutral-400">{nt((l.compareAtPrice ?? l.price) * l.qty)}</s>}
-                        {nt(lineTotal(l))}
+                      <p className="flex items-baseline gap-1.5 text-[13px]">
+                        {l.dealOff > 0 && <span className="self-center bg-neutral-900 px-1.5 py-0.5 font-mono text-[10px] tracking-[.06em] whitespace-nowrap text-white">{t("ADD-ON PRICE")}</span>}
+                        {(l.compareAtPrice || l.dealOff > 0) && <s className="text-[12px] text-[#999]">{nt((l.compareAtPrice ?? l.price) * l.qty)}</s>}
+                        <b className="text-[14px]">{nt(lineTotal(l))}</b>
                       </p>
                     </div>
                   )}
-                  <button type="button" className="mt-2 text-xs text-neutral-500 underline"
-                    onClick={() => { setQty(l.variantId, 0); setUndo({ variantId: l.variantId, qty: Math.max(l.qty, 1), name: l.productName }); }}>
-                    {t("Remove")}
-                  </button>
+                  <div className="flex gap-3 text-[12px] text-[#777]">
+                    <button type="button" className="underline"
+                      onClick={() => { setQty(l.variantId, 0); setUndo({ variantId: l.variantId, qty: Math.max(l.qty, 1), name: l.productName }); }}>
+                      {t("Remove")}
+                    </button>
+                    <button type="button" className="underline"
+                      onClick={() => { if (!favorites.includes(l.productId)) toggleFavorite(l.productId); setQty(l.variantId, 0); setUndo({ variantId: l.variantId, qty: Math.max(l.qty, 1), name: l.productName }); }}>
+                      {t("Move to favorites")}
+                    </button>
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
 
-          <CouponBox c={coupon} />
+          <div>
+            <div className="mb-1.5 text-[12px] text-[#555]">{t("Discount code")}</div>
+            <CouponBox c={coupon} />
+          </div>
           <AddonDeals deals={deals} inCart={buyable.map((l) => l.variantId)} hasOther={buyable.some((l) => !deals.some((d) => d.variantId === l.variantId))} onAdd={(id) => setQty(id, 1)} />
 
-          <dl className="mt-4 space-y-1.5 border-t border-neutral-200 pt-4 text-sm">
+          <dl className="flex flex-col gap-2 bg-[#f6f6f6] p-4 text-[13px]">
             <div className="flex justify-between"><dt>{t("Subtotal")}</dt><dd>{nt(subtotal)}</dd></div>
-            {coupon.ok && coupon.ok.discount > 0 && <div className="flex justify-between text-green-700"><dt>{t("Coupon {code}", { code: coupon.code ?? "" })}</dt><dd>−{nt(coupon.ok.discount)}</dd></div>}
-            {coupon.ok?.gift && <div className="flex justify-between text-green-700"><dt>{t("Free gift")}</dt><dd>{coupon.ok.gift}</dd></div>}
-            <div className="flex justify-between"><dt>{t("Shipping")}</dt><dd className={coupon.ok?.freeShipping ? "text-green-700" : "text-neutral-500"}>{coupon.ok?.freeShipping ? t("Free with coupon") : t("Next step")}</dd></div>
-            <div className="flex justify-between text-base font-semibold"><dt>{t("Total")}</dt><dd>{nt(subtotal - (coupon.ok?.discount ?? 0))}</dd></div>
+            <div className="flex justify-between"><dt>{t("Discount")}</dt><dd>{coupon.ok && coupon.ok.discount > 0 ? `−${nt(coupon.ok.discount)}` : "−NT$0"}</dd></div>
+            {coupon.ok?.gift && <div className="flex justify-between"><dt>{t("Free gift")}</dt><dd>{coupon.ok.gift}</dd></div>}
+            <div className="flex justify-between text-[#777]"><dt>{t("Shipping")}</dt><dd>{coupon.ok?.freeShipping ? t("Free with coupon") : t("Next step")}</dd></div>
+            <i className="h-px bg-[#ddd]" />
+            <div className="flex justify-between text-[16px] font-bold"><dt>{t("Total")}</dt><dd>{nt(subtotal - (coupon.ok?.discount ?? 0))}</dd></div>
           </dl>
-          <p className={`mt-2 text-sm ${left <= 0 ? "text-green-700" : "text-neutral-600"}`}>
+          <p className={`text-[13px] ${left <= 0 ? "text-neutral-900" : "text-[#555]"}`}>
             {left <= 0 ? `✓ ${t("Free shipping unlocked")}` : t("Add {amount} more for free shipping", { amount: nt(left) })}
           </p>
 
-          <div className="mt-4 rounded-lg bg-neutral-50 p-3 text-sm">
-            <p className="text-xs font-medium tracking-wide text-neutral-500">{t("REWARDS FROM THIS ORDER")}</p>
-            <p className="mt-1 flex justify-between"><span>{t("Points")}</span><b>+{pointsFor(subtotal)}</b></p>
-            <p className="text-xs text-neutral-500">{t("Added after the order is completed. Guests: sign in to earn.")}</p>
+          <div className={`${box} border border-[#ddd] px-4 py-3.5`}>
+            <div className="text-[11px] font-semibold tracking-[.14em] text-[#666]">{t("REWARDS FROM THIS ORDER")}</div>
+            <div className="flex justify-between"><span>{t("Points")}</span><b>+{pointsFor(subtotal)}</b></div>
+            <span className="text-[11px] text-[#777]">{t("Added after the order is completed. Guests: sign in to earn.")}</span>
           </div>
 
           {/* guests bounce through /login (WF 1.8) and come back with their cart merged */}
-          <Link href="/checkout" className="mt-6 block w-full rounded-full bg-neutral-900 py-3.5 text-center font-medium text-white">
-            {t("Go to payment")}
-          </Link>
-          <Link href="/products" className="mt-3 block text-center text-sm text-neutral-500 underline">{t("Keep shopping")}</Link>
-        </>
+          <Link href="/checkout" className="grid h-12 place-items-center rounded-full bg-neutral-900 text-[14px] font-medium tracking-[.04em] text-white hover:bg-neutral-700">{t("Go to payment")}</Link>
+          <Link href="/products" className="mb-6 grid h-12 place-items-center rounded-full border border-neutral-900 text-[14px] font-medium tracking-[.04em]">{t("Keep shopping")}</Link>
+        </div>
       )}
 
       {undo && (

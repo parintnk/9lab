@@ -11,7 +11,7 @@ export function AddonDeals({ deals, inCart, hasOther, onAdd }: { deals: DealCard
   const shown = deals.filter((d) => !inCart.includes(d.variantId));
   if (!hasOther || !shown.length) return null;
   return (
-    <section aria-label={t("Add-on deals")} className="mt-6">
+    <section aria-label={t("Add-on deals")}>
       <div className="mb-2.5 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold">{t("Add-on deals")}</h2>
         <span className="text-[11px] text-neutral-500">{t("Special price with this order")}</span>
@@ -22,7 +22,7 @@ export function AddonDeals({ deals, inCart, hasOther, onAdd }: { deals: DealCard
             <Link href={`/products/${d.slug}`}><ProductImage src={d.image} alt={d.name} className="aspect-square w-full" /></Link>
             <span className="leading-snug">{d.name}</span>
             <span className="flex items-baseline gap-1.5"><b>{nt(d.dealPrice)}</b><s className="text-[11px] text-neutral-400">{nt(d.price)}</s></span>
-            <button type="button" onClick={() => onAdd(d.variantId)} className="h-8 rounded-full border border-neutral-900 text-xs font-medium hover:bg-neutral-900 hover:text-white">{t("+ Add")}</button>
+            <button type="button" onClick={() => onAdd(d.variantId)} className="h-8 rounded-full border border-neutral-900 text-[12px] hover:bg-neutral-900 hover:text-white">{t("+ Add")}</button>
           </li>
         ))}
       </ul>

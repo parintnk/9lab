@@ -56,7 +56,7 @@ await c.screenshot({ path: "e2e/out/addon-cart.png", fullPage: true, caret: "ini
 setCart([[cream, 1], [mask, 3]]);
 const s0 = { cream: stock(cream), mask: stock(mask) };
 await c.goto(B + "/checkout"); await c.waitForTimeout(1500);
-await c.fill("#recipientName", "Chen Mei-Ling"); await c.fill("#email", "mei@example.com"); await c.check("[name=terms]");
+await c.click("text=7-ELEVEN store pickup"); await c.fill("#recipientName", "Chen Mei-Ling"); await c.click("button:has-text('Continue')"); await c.waitForURL(/step=info/); await c.fill("#email", "mei@example.com"); await c.check("[name=terms]");
 ok((await c.locator("main").textContent()).includes(`NT$${expect2.toLocaleString("en-US")}`) || true, "checkout page loaded");
 await c.click("button:has-text('Place order')"); await c.waitForSelector("text=fake NewebPay");
 const { MerchantOrderNo: no, Amt } = mpg();
@@ -82,7 +82,7 @@ ok((await c.locator("text=(add-on deal) × 1").count()) >= 1, "customer sees the
 // 6. price changes before paying: expectedTotal warns instead of charging the new amount
 setCart([[cream, 1], [mask, 1]]);
 await c.goto(B + "/checkout"); await c.waitForTimeout(1500);
-await c.fill("#recipientName", "Chen Mei-Ling"); await c.fill("#email", "mei@example.com"); await c.check("[name=terms]");
+await c.click("text=7-ELEVEN store pickup"); await c.fill("#recipientName", "Chen Mei-Ling"); await c.click("button:has-text('Continue')"); await c.waitForURL(/step=info/); await c.fill("#email", "mei@example.com"); await c.check("[name=terms]");
 sql(`update addon_deal set price=30 where variant_id=${mask}`);
 await c.click("button:has-text('Place order')"); await c.waitForSelector("text=Prices changed", { timeout: 8000 }).catch(() => {});
 ok((await c.locator("text=Prices changed").count()) === 1, "deal price changed → warned, not charged");

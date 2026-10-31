@@ -21,17 +21,17 @@ export function CouponBox({ c }: { c: ReturnType<typeof useCoupon> }) {
   };
 
   return (
-    <div className="mt-4">
+    <div>
       {c.ok ? (
-        <p className="flex items-center justify-between rounded-lg bg-neutral-100 px-3 py-2.5 text-sm text-neutral-800">
+        <p className="flex items-center justify-between bg-[#f3f3f3] px-3 py-2.5 text-sm text-neutral-800">
           <span>✓ {c.ok.title} <b className="font-semibold">{c.code}</b></span>
           <button type="button" onClick={c.clear} className="underline">{t("Remove")}</button>
         </p>
       ) : (
         <div className="flex gap-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} maxLength={40} placeholder={t("Discount code")} aria-label={t("Discount code")}
-            className="min-w-0 flex-1 rounded-none border border-neutral-400 px-3 py-2.5 text-sm uppercase outline-none focus:border-neutral-900 placeholder:normal-case" />
-          <button type="button" onClick={submit} disabled={busy || !text.trim()} className="rounded-lg border border-neutral-900 px-4 text-sm font-medium disabled:opacity-40">{t("Apply")}</button>
+          <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} maxLength={40} placeholder={t("Enter code")} aria-label={t("Discount code")}
+            className="h-11 min-w-0 flex-1 rounded-none border border-[#bdbdbd] px-3 text-[13px] uppercase outline-none focus:border-neutral-900 placeholder:normal-case" />
+          <button type="button" onClick={submit} disabled={busy || !text.trim()} className="h-11 w-[84px] bg-neutral-900 text-[13px] text-white disabled:opacity-40">{t("Apply")}</button>
         </div>
       )}
       {message && (
