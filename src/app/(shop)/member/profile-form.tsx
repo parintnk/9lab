@@ -1,6 +1,6 @@
 "use client";
 import { useT } from "@/i18n/client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { authClient } from "@/lib/auth-client";
@@ -23,6 +23,7 @@ const box = "grid size-5 flex-none place-items-center border-[1.5px] border-neut
 const YEARS = Array.from({ length: new Date().getFullYear() - 1929 }, (_, i) => String(new Date().getFullYear() - i));
 const two = (n: number) => String(n).padStart(2, "0");
 
+const KEEP = "9lab:profile"; // unsaved edits survive the trip to NewebPay's store map and back
 export function ProfileForm({ me, legal, pickup }: { me: Me; legal: Legal; pickup: boolean }) {
   const t = useT();
   const router = useRouter();
@@ -35,9 +36,24 @@ export function ProfileForm({ me, legal, pickup }: { me: Me; legal: Legal; picku
   const [day, setDay] = useState(bd ?? "");
   const birthday = year && month && day ? `${year}-${month}-${day}` : "";
   const [gender, setGender] = useState(me.gender ?? "");
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => { // back from the store map: put back what was typed (sessionStorage is only readable after hydration)
+    let k: Record<string, string | boolean> | null = null;
+    try { k = JSON.parse(sessionStorage.getItem(KEEP) ?? "null"); sessionStorage.removeItem(KEEP); } catch { /* nothing kept */ }
+    if (!k || !form.current) return;
+    const el = form.current.elements;
+    for (const n of ["lastName", "firstName", "contactEmail", "street"]) (el.namedItem(n) as HTMLInputElement).value = String(k[n] ?? "");
+    for (const n of ["terms", "newsOptIn"]) (el.namedItem(n) as HTMLInputElement).checked = !!k[n];
+    setYear(String(k.year ?? "")); setMonth(String(k.month ?? "")); setDay(String(k.day ?? "")); setGender(String(k.gender ?? "")); setCity(String(k.city ?? "")); setDistrict(String(k.district ?? ""));
+  }, []);
+  const keep = () => { // called just before leaving for the store map
+    const f = form.current; if (!f) return;
+    const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement);
+    sessionStorage.setItem(KEEP, JSON.stringify({ lastName: v("lastName").value, firstName: v("firstName").value, contactEmail: v("contactEmail").value, street: v("street").value, terms: v("terms").checked, newsOptIn: v("newsOptIn").checked, year, month, day, gender, city, district }));
+  };
 
   return (
-    <form action={action} className="flex flex-col gap-3.5 px-4 py-5">
+    <form ref={form} action={action} className="flex flex-col gap-3.5 px-4 py-5">
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">
           <label htmlFor="lastName" className={label}>{t("Last name")} *</label>
@@ -96,7 +112,7 @@ export function ProfileForm({ me, legal, pickup }: { me: Me; legal: Legal; picku
       <div>
         <span className={label}>{t("Default pickup store")}</span>
         {pickup
-          ? <StoreStrip store={me.defaultStoreId && me.defaultStoreName ? { id: me.defaultStoreId, name: me.defaultStoreName, addr: me.defaultStoreAddr ?? "", tel: "" } : null} kind="member" beforeLeave={() => {}} empty={t("Not chosen yet")} />
+          ? <StoreStrip store={me.defaultStoreId && me.defaultStoreName ? { id: me.defaultStoreId, name: me.defaultStoreName, addr: me.defaultStoreAddr ?? "", tel: "" } : null} kind="member" beforeLeave={keep} empty={t("Not chosen yet")} />
           : <p className="bg-[#f3f3f3] p-3 text-[13px]">{me.defaultStoreName ?? t("Chosen at your first 7-ELEVEN checkout")}</p>}
       </div>
 

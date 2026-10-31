@@ -84,11 +84,14 @@ ok(sql(`select store_id||'|'||address from "order" where user_id=${ME} order by 
 // profile: Change store
 await p.goto(B + "/member"); await p.waitForTimeout(1000);
 ok((await p.textContent("main")).includes("示範忠孝門市 #131386"), "profile shows the default store");
+await p.fill("[name=street]", "Kept Road 99"); await p.fill("[name=firstName]", "Keepme"); await p.selectOption("select[name=city]", "Taichung City"); await p.selectOption("select[name=district]", "西屯區");
 await p.click("text=Change store →"); await pick(p, "420987", `${B}/member`);
+ok((await p.inputValue("[name=street]")) === "Kept Road 99" && (await p.inputValue("[name=firstName]")) === "Keepme" && (await p.inputValue("select[name=city]")) === "Taichung City" && (await p.inputValue("select[name=district]")) === "西屯區", "unsaved profile edits survive the store map");
 ok(/^M/.test(lastMap()?.plain.MerchantOrderNo ?? ""), "profile flow uses a member token: " + lastMap()?.plain.MerchantOrderNo);
 ok(sql(`select default_store_id||'|'||default_store_name||'|'||default_store_addr from "user" where phone_number='+886987654321'`) === "420987|示範高雄中正門市|高雄市苓雅區中正一路400號", "default store changed from the profile");
 ok((await p.textContent("main")).includes("示範高雄中正門市 #420987"), "profile shows the new default store");
 ok(!(await p.context().cookies()).some((c) => c.name === "9lab_store"), "store cookie cleared after saving the default");
+ok(sql(`select coalesce(street,'')||'|'||coalesce(first_name,'') from "user" where phone_number='+886987654321'`) !== "Kept Road 99|Keepme", "the kept edits were not saved on their own (still unsaved)");
 // the default-store route needs a signed-in member and a signed cookie
 const anon = await fetch(`${B}/api/member/default-store`, { redirect: "manual" });
 ok(anon.status >= 300 && anon.status < 400 && (anon.headers.get("location") ?? "").includes("/login"), "signed-out visitor is sent to login");
