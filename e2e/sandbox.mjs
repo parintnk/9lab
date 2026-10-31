@@ -1,5 +1,5 @@
 // The whole 7-ELEVEN + invoice journey against the NewebPay sandbox (scripts/mock-newebpay.mjs): store picker → payment page →
-// shipment → label → statuses → invoice. A second dev server (:3100) is pointed at the sandbox (:3198). SHOTS=<dir> saves screenshots.
+// shipment → label → statuses → invoice. A second dev server (:3100) is pointed at the sandbox (:3197). SHOTS=<dir> saves screenshots.
 import { execSync, spawn } from "node:child_process";
 import { cpSync, mkdirSync, openSync, rmSync } from "node:fs";
 import { chromium } from "playwright";
@@ -7,10 +7,10 @@ const W = process.cwd(); process.loadEnvFile(W + "/.env");
 const { createMock, INVOICE } = await import(W + "/scripts/mock-newebpay.mjs");
 const sql = (q) => execSync(`docker exec -i $(docker ps -qf name=db) psql -U app -tA`, { input: q }).toString().trim();
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
-const B = "http://localhost:3100", M = "http://localhost:3198", SHOTS = process.env.SHOTS;
+const B = "http://localhost:3100", M = "http://localhost:3197", SHOTS = process.env.SHOTS;
 const ME = `(select id from "user" where phone_number='+886987654321')`;
 
-const mock = createMock({ port: 3198, shopUrl: B, strictPayments: true, quiet: true }); await mock.listen();
+const mock = createMock({ port: 3197, shopUrl: B, strictPayments: true, quiet: true }); await mock.listen();
 const D = W + "/../.e2e-copy";
 rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true });
 for (const x of ["src", "public", "drizzle", "package.json", "next.config.ts", "tsconfig.json", "postcss.config.mjs", "components.json", ".env"]) cpSync(`${W}/${x}`, `${D}/${x}`, { recursive: true });

@@ -1,4 +1,4 @@
-// Logistics phase 2 e2e: shipment on paid orders, 1114 retry, label printing. Second dev server (:3100, NEWEBPAY_LOGISTICS=1) + mock NewebPay logistics (:3198).
+// Logistics phase 2 e2e: shipment on paid orders, 1114 retry, label printing. Second dev server (:3100, NEWEBPAY_LOGISTICS=1) + mock NewebPay logistics (:3197).
 import { execSync, spawn } from "node:child_process";
 import { createCipheriv } from "node:crypto";
 import { cpSync, mkdirSync, openSync, rmSync } from "node:fs";
@@ -12,7 +12,7 @@ const enc = (o) => { const c = createCipheriv("aes-256-cbc", K, IV); const t = c
 
 // the shared sandbox (scripts/mock-newebpay.mjs) plays NewebPay's logistics API
 const { createMock } = await import(W + "/scripts/mock-newebpay.mjs");
-const mock = createMock({ port: 3198, quiet: true }); await mock.listen();
+const mock = createMock({ port: 3197, quiet: true }); await mock.listen();
 const calls = mock.state.calls;
 let mode = "ok"; // "ok" | "1114" | "badhash"
 const setMode = (m) => { mode = m; mock.state.modes.prepaid = m === "1114"; mock.state.modes.badhash = m === "badhash"; };
@@ -22,7 +22,7 @@ rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true });
 for (const x of ["src", "public", "drizzle", "package.json", "next.config.ts", "tsconfig.json", "postcss.config.mjs", "components.json", ".env"]) cpSync(`${W}/${x}`, `${D}/${x}`, { recursive: true });
 execSync(`cp -al "${W}/node_modules" "${D}/node_modules"`, { stdio: "ignore" }); mkdirSync(D + "/uploads", { recursive: true });
 const log = openSync(process.env.E2E_LOG ?? "/dev/null", "w");
-const srv = spawn("npx", ["next", "dev", "-p", "3100"], { cwd: D, env: { ...process.env, BETTER_AUTH_URL: "http://localhost:3100", NEWEBPAY_LOGISTICS: "1", NEWEBPAY_LOGISTICS_URL: "http://localhost:3198/API/Logistic" }, stdio: ["ignore", log, log] });
+const srv = spawn("npx", ["next", "dev", "-p", "3100"], { cwd: D, env: { ...process.env, BETTER_AUTH_URL: "http://localhost:3100", NEWEBPAY_LOGISTICS: "1", NEWEBPAY_LOGISTICS_URL: "http://localhost:3197/API/Logistic" }, stdio: ["ignore", log, log] });
 const clean = () => sql(`delete from points_ledger where order_id in (select id from "order" where number like '9LLG%'); delete from order_item where order_id in (select id from "order" where number like '9LLG%'); delete from "order" where number like '9LLG%'`);
 let b;
 const done = async () => { await b?.close(); srv.kill("SIGTERM"); await mock.close(); rmSync(D, { recursive: true, force: true }); clean(); sql("delete from admin_login_attempt; delete from admin_session"); console.log(`pass ${pass} fail ${fail}`); process.exit(fail ? 1 : 0); };
@@ -110,7 +110,7 @@ mk("9LLGB005", "home", false); await pay("9LLGB005"); // home delivery: not elig
 mk("9LLGB006"); // unpaid: not eligible
 await a.goto("http://localhost:3100/admin/orders?q=9LLGB", { timeout: 90000 }); await a.waitForSelector("text=Print labels");
 const boxes = await a.locator("input[form=labels][name=n]").evaluateAll((els) => els.map((e) => e.value));
-ok(JSON.stringify(boxes.sort()) === JSON.stringify(["9LLGB001", "9LLGB002", "9LLGB003"]), "checkboxes only on paid, live 7-ELEVEN orders: " + boxes);
+ok(JSON.stringify(boxes.sort()) === JSON.stringify(["9LLGB001", "9LLGB002", "9LLGB003", "9LLGB005"]), "checkboxes on paid, live orders only (home delivery included for slips; not cancelled or unpaid): " + boxes);
 ok(await a.locator("button:has-text('Print labels')").isDisabled(), "button disabled with nothing ticked");
 for (const n of ["9LLGB001", "9LLGB002", "9LLGB003"]) await a.check(`input[value="${n}"]`);
 ok((await a.textContent("form#labels")).includes("(3)"), "button counts the ticked orders");
@@ -126,6 +126,21 @@ ok(plc.length === 1 && JSON.stringify(JSON.parse(plc[0].plain.MerchantOrderNo).s
 ok((await pop3.locator("section.lbl").count()) === 3, "the pop-up shows 3 labels: " + await pop3.locator("section.lbl").count());
 ok(["9LLGB001", "9LLGB002", "9LLGB003"].every((n) => /^C2C\d+$/.test(col(n, "logistics_no")) && col(n, "logistics_error") === ""), "shipping numbers saved for all");
 await pop3.close(); // the pop-up is reused by name, so close it to see a new one open
+// packing slips for several orders (any paid order, home delivery too)
+await a.goto("http://localhost:3100/admin/orders?q=9LLGB", { timeout: 90000 }); await a.waitForSelector("text=Print slips");
+await a.check('input[value="9LLGB001"]'); await a.check('input[value="9LLGB005"]');
+ok(await a.locator("button:has-text('Print labels')").isDisabled() && await a.locator("button:has-text('Print slips')").isEnabled(), "a home-delivery order ticked: no label, slips still allowed");
+const [sp] = await Promise.all([a.context().waitForEvent("page", { timeout: 20000 }), a.click("button:has-text('Print slips')")]);
+await sp.waitForLoadState().catch(() => {}); await sp.waitForSelector(".break-after-page", { timeout: 20000 });
+const spText = await sp.textContent("body");
+ok((await sp.locator(".break-after-page").count()) === 2 && spText.includes("9LLGB001") && spText.includes("9LLGB005") && spText.includes("Home delivery") && spText.includes("7-ELEVEN store pickup"), "slips page: one sheet per order, both orders");
+await sp.goto("http://localhost:3100/admin/print/slips?n=9LLGB001,9LLGB004,9LLGB006"); await sp.waitForSelector(".break-after-page");
+ok((await sp.locator(".break-after-page").count()) === 1 && (await sp.textContent("body")).includes("#9LLGB004") && (await sp.textContent("body")).includes("#9LLGB006"), "cancelled and unpaid orders are not printed, and are named");
+ok(!(await sp.textContent("body")).includes("Dashboard"), "no admin sidebar on the print page");
+await sp.close();
+const anon = await fetch("http://localhost:3100/admin/print/slips?n=9LLGB001", { redirect: "manual" }); ok(anon.status >= 300 && anon.status < 400 && (anon.headers.get("location") ?? "").includes("/admin/login"), "signed-out visitors cannot open the slips page");
+const bad = await a.goto("http://localhost:3100/admin/print/slips?n=" + Array.from({ length: 51 }, (_, i) => `9LLGX${String(i).padStart(3, "0")}`).join(",")); ok(bad.status() === 404, "more than 50 orders is refused");
+
 // one bad order never blocks the rest
 setMode("ok"); mk("9LLGB007"); await pay("9LLGB007"); setMode("1114"); mk("9LLGB008"); await pay("9LLGB008");
 await a.goto("http://localhost:3100/admin/orders?q=9LLGB0", { timeout: 90000 }); await a.waitForSelector("text=Print labels");

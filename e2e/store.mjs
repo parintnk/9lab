@@ -1,4 +1,4 @@
-// 7-ELEVEN store picker e2e (logistics phase 1): second dev server (:3100, NEWEBPAY_LOGISTICS=1) + a mock NewebPay store map (:3198).
+// 7-ELEVEN store picker e2e (logistics phase 1): second dev server (:3100, NEWEBPAY_LOGISTICS=1) + a mock NewebPay store map (:3197).
 import { execSync, spawn } from "node:child_process";
 import { createCipheriv, createDecipheriv } from "node:crypto";
 import { cpSync, mkdirSync, openSync, rmSync } from "node:fs";
@@ -13,15 +13,15 @@ const dec = (h) => { const d = createDecipheriv("aes-256-cbc", K, IV); return Ob
 
 // the shared sandbox (scripts/mock-newebpay.mjs) plays NewebPay's store map: the test clicks a store like a shopper would
 const { createMock } = await import(W + "/scripts/mock-newebpay.mjs");
-const mock = createMock({ port: 3198, quiet: true }); await mock.listen();
+const mock = createMock({ port: 3197, quiet: true }); await mock.listen();
 const lastMap = () => mock.state.calls.filter((c) => c.api === "storeMap").at(-1);
-const pick = async (p, id, back) => { await p.waitForURL("http://localhost:3198/API/Logistic/storeMap", { timeout: 15000 }); await p.click(`[data-store="${id}"] button`); await p.waitForURL(back, { timeout: 15000 }); await p.waitForTimeout(1200); };
+const pick = async (p, id, back) => { await p.waitForURL("http://localhost:3197/API/Logistic/storeMap", { timeout: 15000 }); await p.click(`[data-store="${id}"] button`); await p.waitForURL(back, { timeout: 15000 }); await p.waitForTimeout(1200); };
 
 const D = W + "/../.e2e-copy";
 rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true });
 for (const x of ["src", "public", "drizzle", "package.json", "next.config.ts", "tsconfig.json", "postcss.config.mjs", "components.json", ".env"]) cpSync(`${W}/${x}`, `${D}/${x}`, { recursive: true });
 execSync(`cp -al "${W}/node_modules" "${D}/node_modules"`, { stdio: "ignore" }); mkdirSync(D + "/uploads", { recursive: true });
-const srv = spawn("npx", ["next", "dev", "-p", "3100"], { cwd: D, env: { ...process.env, BETTER_AUTH_URL: "http://localhost:3100", NEWEBPAY_LOGISTICS: "1", NEWEBPAY_LOGISTICS_URL: "http://localhost:3198/API/Logistic" }, stdio: ["ignore", openSync(process.env.E2E_LOG ?? "/dev/null", "w"), openSync(process.env.E2E_LOG ?? "/dev/null", "a")] });
+const srv = spawn("npx", ["next", "dev", "-p", "3100"], { cwd: D, env: { ...process.env, BETTER_AUTH_URL: "http://localhost:3100", NEWEBPAY_LOGISTICS: "1", NEWEBPAY_LOGISTICS_URL: "http://localhost:3197/API/Logistic" }, stdio: ["ignore", openSync(process.env.E2E_LOG ?? "/dev/null", "w"), openSync(process.env.E2E_LOG ?? "/dev/null", "a")] });
 const ME = `(select id from "user" where phone_number='+886987654321')`;
 const done = async (b) => { await b?.close(); srv.kill("SIGTERM"); await mock.close(); rmSync(D, { recursive: true, force: true });
   sql(`delete from user_coupon where order_id in (select id from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'); delete from order_item where order_id in (select id from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'); delete from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'; delete from cart_item where user_id=${ME}; update "user" set default_store_id=null, default_store_name=null where phone_number='+886987654321'`);

@@ -1,4 +1,6 @@
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { PAYMENT_LABEL } from "@/lib/admin-stats-core";
 import { taipeiDateTime } from "@/lib/format";
 import { nt } from "@/lib/shop";
 import { PrintButton } from "./print-button";
@@ -12,17 +14,23 @@ type Props = {
 
 // A printable order sheet to put in the parcel. Customer-facing facts only: the internal note and the refund / return state stay out.
 // "Print slip" prints only #packing-slip (see print-button.tsx).
-export function PackingSlip(p: Props) {
+export type SlipProps = Props;
+
+type OrderRow = { number: string; createdAt: Date; paidAt: Date | null; paymentMethod: string | null; recipientName: string; recipientPhone: string; shipping: string; storeId: string | null; storeName: string | null; address: string | null; subtotal: number; discount: number; couponCode: string | null; shippingFee: number; total: number; invoiceNumber: string | null; logisticsNo: string | null };
+/** Slip fields from an order row and its items (one place, so the order page and the multi-order print page agree). */
+export const slipProps = (o: OrderRow, items: Item[]): Props => ({
+  number: o.number, createdAt: o.createdAt, paidAt: o.paidAt, payment: PAYMENT_LABEL[o.paymentMethod ?? ""] ?? o.paymentMethod ?? "—",
+  recipient: o.recipientName, phone: parsePhoneNumberFromString(o.recipientPhone)?.formatNational() ?? o.recipientPhone,
+  shippingLabel: o.shipping === "cvs_711" ? "7-ELEVEN store pickup" : "Home delivery",
+  deliverTo: o.shipping === "cvs_711" ? (o.storeName ? `${o.storeName} #${o.storeId}${o.address ? ` · ${o.address}` : ""}` : "Store chosen on the payment page") : o.address ?? "—",
+  items, subtotal: o.subtotal, discount: o.discount, couponCode: o.couponCode, shippingFee: o.shippingFee, total: o.total, invoiceNumber: o.invoiceNumber, trackingNo: o.logisticsNo,
+});
+
+/** The paper itself: used in the order page card and on the multi-order print page. */
+export function SlipSheet({ id, ...p }: Props & { id?: string }) {
   const line = "flex justify-between gap-6";
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Packing slip</CardTitle>
-        <CardDescription>A printable summary to put in the parcel.</CardDescription>
-        <CardAction><PrintButton target="packing-slip" label="Print slip" /></CardAction>
-      </CardHeader>
-      <CardContent>
-        <div id="packing-slip" className="mx-auto flex max-w-2xl flex-col gap-5 rounded-md border bg-white p-6 text-sm text-neutral-900">
+    <div id={id} className="mx-auto flex max-w-2xl flex-col gap-5 rounded-md border bg-white p-6 text-sm text-neutral-900">
           <div className="flex items-start justify-between gap-4 border-b pb-4">
             <div><p className="text-2xl font-extrabold tracking-wide">9LAB</p><p className="text-xs text-neutral-500">Packing slip</p></div>
             <div className="text-right"><p className="font-semibold">Order #{p.number}</p><p className="text-xs text-neutral-500">{taipeiDateTime(p.createdAt)}</p></div>
@@ -45,6 +53,19 @@ export function PackingSlip(p: Props) {
           </div>
           <p className="border-t pt-3 text-center text-xs text-neutral-500">Thank you for shopping with 9Lab. Questions? Message us on LINE.</p>
         </div>
+  );
+}
+
+export function PackingSlip(p: Props) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Packing slip</CardTitle>
+        <CardDescription>A printable summary to put in the parcel.</CardDescription>
+        <CardAction><PrintButton target="packing-slip" label="Print slip" /></CardAction>
+      </CardHeader>
+      <CardContent>
+        <SlipSheet id="packing-slip" {...p} />
       </CardContent>
     </Card>
   );

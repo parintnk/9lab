@@ -7,15 +7,17 @@ import { toast } from "@/components/ui/toast";
 import { labelsFormAction } from "./actions";
 
 const MAX = 18; // NewebPay prints at most 18 7-ELEVEN labels at a time
+const MAX_SLIPS = 50;
 const boxes = () => [...document.querySelectorAll<HTMLInputElement>("input[form=labels][name=n]")];
 
 /** The checkboxes in the list are plain inputs tied to this form; this component only counts them and sends the ticked order numbers. */
-export function LabelBar() {
+export function LabelBar({ labels }: { labels: boolean }) {
   const router = useRouter();
   const [n, setN] = useState(0);
+  const [homeTicked, setHomeTicked] = useState(false); // a home-delivery order has no parcel label
   const [pending, start] = useTransition();
   useEffect(() => {
-    const count = () => setN(boxes().filter((b) => b.checked).length);
+    const count = () => { const on = boxes().filter((b) => b.checked); setN(on.length); setHomeTicked(on.some((b) => b.dataset.cvs !== "1")); };
     document.addEventListener("change", count);
     return () => document.removeEventListener("change", count);
   }, []);
@@ -32,10 +34,15 @@ export function LabelBar() {
       router.refresh();
     });
   };
+  const slips = () => {
+    const numbers = boxes().filter((b) => b.checked).map((b) => b.value);
+    window.open(`/admin/print/slips?n=${numbers.join(",")}`, "_blank"); // a print page with one slip per page
+  };
   return (
     <form id="labels" onSubmit={(e) => e.preventDefault()} className="flex items-center gap-3 text-sm">
-      <Button type="button" size="sm" disabled={pending || n === 0 || n > MAX} onClick={print}>{pending && <Spinner data-icon="inline-start" />}Print labels{n > 0 && ` (${n})`}</Button>
-      <span className="text-muted-foreground">{n > MAX ? `Tick at most ${MAX} orders` : "Tick 7-ELEVEN orders to print their labels together"}</span>
+      {labels && <Button type="button" size="sm" disabled={pending || n === 0 || n > MAX || homeTicked} onClick={print}>{pending && <Spinner data-icon="inline-start" />}Print labels{n > 0 && ` (${n})`}</Button>}
+      <Button type="button" size="sm" variant="outline" disabled={n === 0 || n > MAX_SLIPS} onClick={slips}>Print slips{n > 0 && ` (${n})`}</Button>
+      <span className="text-muted-foreground">{n > MAX_SLIPS ? `Tick at most ${MAX_SLIPS} orders` : labels && n > MAX ? `Labels: tick at most ${MAX} orders` : labels && homeTicked ? "Home delivery orders have no parcel label (slips only)" : "Tick paid orders to print their labels and packing slips together"}</span>
     </form>
   );
 }

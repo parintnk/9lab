@@ -19,8 +19,8 @@ import { logisticsOn } from "@/lib/logistics";
 import { RefundBadge, ReturnBadge, StatusBadge } from "../_components/status-badge";
 import { LabelBar, SelectAll } from "./label-bar";
 
-// Rows that can have a label printed: 7-ELEVEN orders that are paid and still alive.
-const canLabel = (o: { shipping: string; paidAt: Date | null; status: string }) => o.shipping === "cvs_711" && !!o.paidAt && !["cancelled", "returned", "pending_payment"].includes(o.status);
+// Rows that can be ticked for printing: paid orders that are still alive (a packing slip works for any of them; a parcel label only for 7-ELEVEN ones, checked in the bar).
+const canPrint = (o: { paidAt: Date | null; status: string }) => !!o.paidAt && !["cancelled", "returned", "pending_payment"].includes(o.status);
 
 const where = (tab: Tab): SQL | undefined =>
   tab === "all" ? undefined : tab === "to_ship" ? inArray(order.status, ["paid", "preparing"]) : tab === "refund" ? eq(order.refundStatus, "needed") : tab === "returns" ? inArray(order.returnStatus, ["requested", "approved"]) : eq(order.status, tab);
@@ -104,12 +104,12 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
         </Empty>
       ) : (
         <div className="flex flex-col gap-3">
-        {labels && rows.some(canLabel) && <LabelBar />}
+        {rows.some(canPrint) && <LabelBar labels={labels} />}
         <div className="rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
-                {labels && <TableHead className="w-8"><SelectAll /></TableHead>}
+                {rows.some(canPrint) && <TableHead className="w-8"><SelectAll /></TableHead>}
                 <TableHead>Order</TableHead>
                 <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead className="hidden sm:table-cell">Recipient</TableHead>
@@ -122,7 +122,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
             <TableBody>
               {rows.map((o) => (
                 <TableRow key={o.id}>
-                  {labels && <TableCell>{canLabel(o) && <input type="checkbox" form="labels" name="n" value={o.number} aria-label={`Select #${o.number}`} className="size-4" />}</TableCell>}
+                  {rows.some(canPrint) && <TableCell>{canPrint(o) && <input type="checkbox" form="labels" name="n" value={o.number} data-cvs={o.shipping === "cvs_711" ? "1" : "0"} aria-label={`Select #${o.number}`} className="size-4" />}</TableCell>}
                   <TableCell className="font-medium"><Link href={`/admin/orders/${o.number}`} className="underline-offset-4 hover:underline">#{o.number}</Link></TableCell>
                   <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">{taipeiDateTime(o.createdAt)}</TableCell>
                   <TableCell className="hidden max-w-48 truncate sm:table-cell">{o.recipientName}</TableCell>
