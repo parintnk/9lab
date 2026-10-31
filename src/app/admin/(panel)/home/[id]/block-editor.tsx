@@ -70,10 +70,16 @@ function SlidesEditor({ initial, onChange }: Editor<"slides">) {
 function TilesEditor({ initial, onChange }: Editor<"tiles">) {
   const { rows, setRows, fresh } = useRows(initial.items);
   const [cols, setCols] = useState<2 | 3>(initial.columns);
-  const out = (next: typeof rows, c = cols) => { setRows(next); onChange({ columns: c, items: next.map(({ image, title, link }) => ({ image, title, link })) }); };
+  const [heading, setHeading] = useState(initial.heading);
+  const out = (next: typeof rows, c = cols, h = heading) => { setRows(next); onChange({ heading: h, columns: c, items: next.map(({ image, title, link }) => ({ image, title, link })) }); };
   const colItems = [{ value: "2", label: "2 columns" }, { value: "3", label: "3 columns" }];
   return (
     <FieldGroup>
+      <Field>
+        <FieldLabel htmlFor="theading">Section heading (optional)</FieldLabel>
+        <Input id="theading" value={heading} maxLength={40} placeholder="e.g. MORE INFO" onChange={(e) => { setHeading(e.target.value); out(rows, cols, e.target.value); }} />
+        <FieldDescription>Shown above the tiles in small spaced capitals.</FieldDescription>
+      </Field>
       <Field>
         <FieldLabel htmlFor="columns">Columns</FieldLabel>
         <Select value={String(cols)} items={colItems} onValueChange={(v) => { const c = v === "3" ? 3 : 2; setCols(c); out(rows, c); }}>
@@ -159,6 +165,11 @@ function FeatureEditor({ initial, onChange }: Editor<"feature">) {
   const upd = (n: typeof v) => { setV(n); onChange(n); };
   return (
     <FieldGroup>
+      <Field>
+        <FieldLabel htmlFor="fheading">Section heading (optional)</FieldLabel>
+        <Input id="fheading" value={v.heading} maxLength={40} placeholder="e.g. PROMOTION" onChange={(e) => upd({ ...v, heading: e.target.value })} />
+        <FieldDescription>Shown above the image in small spaced capitals.</FieldDescription>
+      </Field>
       <Field>
         <FieldLabel>Image (optional)</FieldLabel>
         <div className="flex items-center gap-3">

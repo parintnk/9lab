@@ -9,20 +9,24 @@ import { SmartLink } from "./smart-link";
 
 export function Tiles({ config }: { config: BlockConfig<"tiles"> }) {
   if (!config.items.length) return null;
+  const ratio = config.columns === 3 ? "aspect-square" : "aspect-[4/5]"; // prototype: small banners 4:5, "more info" squares
   return (
-    <ul className={`mx-auto grid w-full max-w-5xl gap-2 px-4 ${config.columns === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+    <section className="mx-auto w-full max-w-5xl">
+      {config.heading && <SectionTitle className="mb-4">{config.heading}</SectionTitle>}
+    <ul className={`grid gap-2 px-4 ${config.columns === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
       {config.items.map((t, i) => (
         <li key={i}>
           <SmartLink href={t.link} className="group block">
             {t.image
               // the title below is the link's name, so the picture is decoration; no "IMG" placeholder text for screen readers
-              ? <ProductImage src={t.image} alt="" className="aspect-[4/5] w-full" />
-              : <div aria-hidden className="aspect-[4/5] w-full bg-neutral-200" />}
+              ? <ProductImage src={t.image} alt="" className={`${ratio} w-full`} />
+              : <div aria-hidden className={`${ratio} w-full bg-[#e8e8e8]`} />}
             <span className="mt-2 block text-center text-[11px] tracking-[.08em] uppercase group-hover:underline">{t.title}</span>
           </SmartLink>
         </li>
       ))}
     </ul>
+    </section>
   );
 }
 
@@ -40,15 +44,18 @@ export async function ProductsBlock({ config, cards }: { config: BlockConfig<"pr
 
 export function Feature({ config }: { config: BlockConfig<"feature"> }) {
   return (
-    <section className="mx-auto w-full max-w-5xl md:grid md:grid-cols-2 md:items-center md:px-4">
-      {config.image && (
-        // eslint-disable-next-line @next/next/no-img-element -- our own resized /uploads files
-        <img src={config.image} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
-      )}
-      <div className="flex flex-col items-center gap-2.5 px-6 py-5 text-center">
-        <h2 className="text-base font-semibold">{config.title}</h2>
-        {config.text && <p className="text-[13px] leading-relaxed whitespace-pre-line text-neutral-600">{config.text}</p>}
-        {config.button && config.link && <SmartLink href={config.link} className="mt-1 text-[13px] font-medium underline">{config.button} →</SmartLink>}
+    <section className="mx-auto w-full max-w-5xl">
+      {config.heading && <SectionTitle className="mb-4">{config.heading}</SectionTitle>}
+      <div className="md:grid md:grid-cols-2 md:items-center md:px-4">
+        {config.image && (
+          // eslint-disable-next-line @next/next/no-img-element -- our own resized /uploads files
+          <img src={config.image} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+        )}
+        <div className="flex flex-col items-center gap-2.5 px-6 py-5 text-center">
+          <h2 className="text-base font-semibold">{config.title}</h2>
+          {config.text && <p className="text-[13px] leading-relaxed whitespace-pre-line text-neutral-600">{config.text}</p>}
+          {config.button && config.link && <SmartLink href={config.link} className="mt-1 text-[13px] font-medium underline">{config.button} →</SmartLink>}
+        </div>
       </div>
     </section>
   );
@@ -63,7 +70,7 @@ export function Categories({ config, items }: { config: BlockConfig<"categories"
         {items.map((c) => (
           <li key={c.id}>
             <Link href={`/products?category=${c.slug}`} className="flex flex-col gap-1.5 hover:underline">
-              <span aria-hidden className="aspect-square rounded-full bg-neutral-200" />
+              <span aria-hidden className="aspect-square rounded-full bg-[#ececec]" />
               {c.name}
             </Link>
           </li>

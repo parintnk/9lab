@@ -125,12 +125,12 @@ export const LinkOrNull = Link.nullable();
 
 export const BlockSchemas = {
   slides: z.object({ items: z.array(z.object({ image: Img, alt: z.string().trim().min(1, "Each slide needs alt text: describe the picture").max(120), link: LinkOrNull })).max(12) }),
-  tiles: z.object({ columns: z.union([z.literal(2), z.literal(3)]), items: z.array(z.object({ image: Img.nullable(), title: z.string().trim().min(1, "Each tile needs a title").max(60), link: Link })).max(12) }),
+  tiles: z.object({ heading: z.string().trim().max(40).default(""), columns: z.union([z.literal(2), z.literal(3)]), items: z.array(z.object({ image: Img.nullable(), title: z.string().trim().min(1, "Each tile needs a title").max(60), link: Link })).max(12) }),
   products: z.object({
     title: z.string().trim().min(1, "Give the section a title").max(60), mode: z.enum(["newest", "manual"]), limit: z.number().int("Show a whole number of products").min(2, "Show at least 2 products").max(8, "Show at most 8 products"),
     productIds: z.array(z.number().int().positive()).max(8), viewAll: LinkOrNull,
   }),
-  feature: z.object({ image: Img.nullable(), title: z.string().trim().min(1, "Give the section a title").max(80), text: z.string().trim().max(400), button: z.string().trim().max(30), link: LinkOrNull }),
+  feature: z.object({ heading: z.string().trim().max(40).default(""), image: Img.nullable(), title: z.string().trim().min(1, "Give the section a title").max(80), text: z.string().trim().max(400), button: z.string().trim().max(30), link: LinkOrNull }),
   categories: z.object({ title: z.string().trim().min(1, "Give the section a title").max(60) }),
 } as const;
 
@@ -140,9 +140,9 @@ export type Block = { [T in BlockType]: { id: number; type: T; label: string; co
 /** What a freshly added block of each type starts as. */
 export const DEFAULT_CONFIG: { [T in BlockType]: BlockConfig<T> } = {
   slides: { items: [] },
-  tiles: { columns: 2, items: [] },
+  tiles: { heading: "", columns: 2, items: [] },
   products: { title: "New arrivals", mode: "newest", limit: 4, productIds: [], viewAll: "/products" },
-  feature: { image: null, title: "Our story", text: "", button: "", link: null },
+  feature: { heading: "", image: null, title: "Our story", text: "", button: "", link: null },
   categories: { title: "Shop by category" },
 };
 

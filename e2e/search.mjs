@@ -48,7 +48,7 @@ ok((await sg("%%")).length === 0, "suggest wildcard literal");
 const all = await sg("er"); ok(all.length <= 5, "suggest max 5");
 
 // overlay
-await go("/");
+await go("/"); await p.keyboard.press("Escape"); // the welcome popup
 await p.click("button[aria-label=Search]");
 ok((await p.locator("text=Popular searches").count()) === 0, "no popular section while empty");
 await p.keyboard.press("Escape"); ok((await p.locator("[role=dialog][aria-label=Search]").count()) === 0, "Esc closes");
@@ -59,7 +59,7 @@ await a.goto(B + "/admin/login"); await a.fill("#email", "admin@9lab.test"); awa
 await a.goto(B + "/admin/content", { timeout: 90000 }); await a.waitForSelector("text=Popular searches");
 await a.fill('textarea[aria-label="Popular searches"]', "serum\n sunscreen \nserum\n<b>x</b>"); await a.click("text=Save popular searches"); await a.waitForTimeout(1000);
 const pv = sql("select value::text from setting where key='popular'"); console.log(pv); ok(pv === '{"items": ["serum", "sunscreen", "<b>x</b>"]}', "saved + de-duplicated");
-await go("/"); await p.click("button[aria-label=Search]");
+await go("/"); await p.keyboard.press("Escape"); await p.click("button[aria-label=Search]");
 ok((await p.locator("text=Popular searches").count()) === 1 && (await p.locator("button:has-text('sunscreen')").count()) === 1, "overlay shows popular");
 ok((await p.locator("button:has-text('<b>x</b>')").count()) === 1 && (await p.locator("dialog b, [role=dialog] b").count()) === 0, "html shown as text");
 await p.fill("input[type=search]", "ser"); await p.waitForSelector("[role=dialog] a[href^='/products/']");

@@ -8,7 +8,7 @@ const ctx = async (opts = {}) => { const c = await b.newContext({ viewport: { wi
 const lang = (p) => p.locator("div[lang]").first().getAttribute("lang");
 
 // default by browser language
-for (const [loc, want, heading] of [["zh-TW", "zh-Hant-TW", "歡迎來到 9Lab"], ["zh-CN", "zh-Hans", "欢迎来到 9Lab"], ["en-US", "en", "Welcome to 9Lab"], ["th-TH", "en", "Welcome to 9Lab"], ["fr-FR", "en", "Welcome to 9Lab"]]) {
+for (const [loc, want, heading] of [["zh-TW", "zh-Hant-TW", "歡迎回來"], ["zh-CN", "zh-Hans", "欢迎回来"], ["en-US", "en", "Welcome back"], ["th-TH", "en", "Welcome back"], ["fr-FR", "en", "Welcome back"]]) {
   const [c, p] = await ctx({ locale: loc, extraHTTPHeaders: { "accept-language": loc } });
   await p.goto(B + "/login"); await p.waitForLoadState("networkidle");
   ok((await lang(p)) === want, `${loc}: lang ${await lang(p)} want ${want}`);
@@ -17,7 +17,7 @@ for (const [loc, want, heading] of [["zh-TW", "zh-Hant-TW", "歡迎來到 9Lab"]
 }
 // switch with the drawer buttons, remembered across pages and reloads
 const [c, p] = await ctx({ extraHTTPHeaders: { "accept-language": "en-US" } });
-await p.goto(B + "/"); await p.waitForLoadState("networkidle");
+await p.goto(B + "/"); await p.waitForLoadState("networkidle"); await p.keyboard.press("Escape"); // the welcome popup
 await p.click("button[aria-label=Menu]");
 ok((await p.locator("nav[role=dialog] >> text=Shop all").count()) === 1, "drawer in English");
 await p.click("nav[role=dialog] button:has-text('繁中')"); await p.waitForTimeout(1500);
@@ -25,17 +25,17 @@ ok((await lang(p)) === "zh-Hant-TW", "switched to 繁中");
 ok((await p.locator("nav[role=dialog] >> text=所有商品").count()) === 1, "drawer in 繁中");
 ok((await p.locator("nav[role=dialog] button[aria-pressed=true]").textContent()) === "繁中", "current language marked");
 await p.keyboard.press("Escape");
-await p.goto(B + "/login"); await p.waitForLoadState("networkidle"); ok((await p.textContent("h1")) === "歡迎來到 9Lab", "still 繁中 on another page");
+await p.goto(B + "/login"); await p.waitForLoadState("networkidle"); ok((await p.textContent("h1")) === "歡迎回來", "still 繁中 on another page");
 ok((await p.locator("b:has-text(\"防詐騙提醒\")").count()) === 1 && (await p.locator("input#phone").count()) === 1, "scam alert translated");
 await p.reload(); ok((await lang(p)) === "zh-Hant-TW", "remembered after reload");
 // footer switcher → 简中
-await p.locator("footer ul[aria-label=Language] button:has-text('简中')").click(); await p.waitForTimeout(1500);
-ok((await p.textContent("h1")) === "欢迎来到 9Lab" && (await lang(p)) === "zh-Hans", "footer switch to 简中");
-await p.locator("footer ul[aria-label=Language] button:has-text('EN')").click(); await p.waitForTimeout(1500);
-ok((await p.textContent("h1")) === "Welcome to 9Lab", "back to English");
+await p.locator("footer ul[aria-label=Language] button:has-text('简体中文')").click(); await p.waitForTimeout(1500);
+ok((await p.textContent("h1")) === "欢迎回来" && (await lang(p)) === "zh-Hans", "footer switch to 简中");
+await p.locator("footer ul[aria-label=Language] button:has-text('English')").click(); await p.waitForTimeout(1500);
+ok((await p.textContent("h1")) === "Welcome back", "back to English");
 // search overlay + header labels in 繁中
-await p.locator("footer ul[aria-label=Language] button:has-text('繁中')").click(); await p.waitForTimeout(1500);
-await p.goto(B + "/"); await p.waitForLoadState("networkidle");
+await p.locator("footer ul[aria-label=Language] button:has-text('繁體中文')").click(); await p.waitForTimeout(1500);
+await p.goto(B + "/"); await p.waitForLoadState("networkidle"); await p.keyboard.press("Escape"); // the welcome popup
 ok((await p.locator("text=每一滴都是科學").count()) === 1, "tagline translated");
 await p.click("button[aria-label=搜尋]"); ok((await p.locator("input[placeholder=搜尋商品]").count()) === 1, "search overlay translated");
 await p.fill("input[type=search]", "serum"); await p.waitForSelector("[role=dialog] a[href^='/products/']"); ok((await p.locator("text=查看「serum」的所有結果").count()) === 1, "placeholder filled");
