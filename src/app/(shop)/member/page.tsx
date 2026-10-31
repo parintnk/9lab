@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { pointsLedger } from "@/db/schema";
 import { getT } from "@/i18n/server";
 import { liveLegal } from "@/lib/content";
+import { logisticsOn } from "@/lib/logistics";
 import { requireUser } from "@/lib/session";
 import { ProfileForm } from "./profile-form";
 import { MemberTabs } from "./tabs";
@@ -19,7 +20,7 @@ export default async function MemberPage() {
         <span className="text-[12px] text-[#777] first-letter:uppercase">{me.tier === "member" ? t("Member") : `${me.tier} ${t("member")}`} · {points ?? 0} {t("points")}</span>
       </div>
       <MemberTabs />
-      <ProfileForm me={me} legal={await liveLegal()} />
+      <ProfileForm me={me} legal={await liveLegal()} pickup={logisticsOn()} />
     </>
   );
 }

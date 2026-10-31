@@ -134,6 +134,13 @@
       "when": 1793444805891,
       "tag": "0018_logistics_event",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793445356966,
+      "tag": "0019_default_store_addr",
+      "breakpoints": true
     }
   ]
 }

@@ -32,7 +32,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
         <p role="alert" className="mx-4 mt-4 bg-red-50 px-3 py-2.5 text-sm text-red-700">{t("Payment failed: {reason}. Your cart is kept — try again.", { reason: failed })}</p>
       )}
       <CheckoutForm
-        pickup={logisticsOn()} store={verifyStore((await cookies()).get(STORE_COOKIE)?.value, process.env.BETTER_AUTH_SECRET!)} storeFailed={!!storeParam}
+        pickup={logisticsOn()} store={verifyStore((await cookies()).get(STORE_COOKIE)?.value, process.env.BETTER_AUTH_SECRET!) ?? (me.defaultStoreId && me.defaultStoreName ? { id: me.defaultStoreId, name: me.defaultStoreName, addr: me.defaultStoreAddr ?? "", tel: "" } : null)} storeFailed={!!storeParam}
         lines={lines} rates={rates} notice={purchaseNotice} legal={await liveLegal()}
         me={{
           email: me.contactEmail ?? "",

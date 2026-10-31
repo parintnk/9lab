@@ -17,7 +17,7 @@ let lastReq = null;
 const mock = http.createServer((req, res) => {
   let b = ""; req.on("data", (d) => (b += d)); req.on("end", () => {
     const p = new URLSearchParams(b); lastReq = { fields: Object.fromEntries(p), plain: dec(p.get("EncryptData_")) };
-    const e = enc({ LgsType: "C2C", ShipType: "1", MerchantOrderNo: lastReq.plain.MerchantOrderNo, StoreName: "Zhongxiao Test Store", StoreTel: "02-2345-6789", StoreAddr: "Taipei City Zhongzheng Dist. Zhongxiao E. Rd. 1", StoreID: "131386", ExtraData: "" });
+    const e = enc({ LgsType: "C2C", ShipType: "1", MerchantOrderNo: lastReq.plain.MerchantOrderNo, StoreName: lastReq.plain.MerchantOrderNo.startsWith("M") ? "Profile Test Store" : "Zhongxiao Test Store", StoreTel: "02-2345-6789", StoreAddr: lastReq.plain.MerchantOrderNo.startsWith("M") ? "Kaohsiung City Lingya Dist. Test Rd. 9" : "Taipei City Zhongzheng Dist. Zhongxiao E. Rd. 1", StoreID: lastReq.plain.MerchantOrderNo.startsWith("M") ? "999001" : "131386", ExtraData: "" });
     res.setHeader("content-type", "text/html");
     res.end(`<form id=f method=post action="${lastReq.plain.ReturnURL}"><input name=Status value=SUCCESS><input name=Message value=ok><input name=EncryptData value="${e}"><input name=HashData value="${sha(e)}"><input name=UID value="${process.env.NEWEBPAY_MERCHANT_ID}"><input name=Version value=1.0></form><script>f.submit()</script>`);
   });
@@ -79,8 +79,28 @@ ok(row === "131386|Zhongxiao Test Store|Taipei City Zhongzheng Dist. Zhongxiao E
 const mpg = (() => { const d = createDecipheriv("aes-256-cbc", K, IV); return Object.fromEntries(new URLSearchParams(d.update(gw.get("TradeInfo"), "hex", "utf8") + d.final("utf8"))); })();
 ok(!("CVSCOM" in mpg), "payment request has no CVSCOM when the picker is on");
 ok(sql(`select default_store_name from "user" where phone_number='+886987654321'`) === "Zhongxiao Test Store", "first store saved as the member's default");
-await p.goto(B + "/checkout"); await p.waitForTimeout(800); await p.click("text=7-ELEVEN store pickup").catch(() => {});
-ok((await p.textContent("main")).includes("not selected"), "cookie cleared after the order");
+ok(!(await p.context().cookies()).some((c) => c.name === "9lab_store"), "store cookie cleared after the order");
+// default store: next visit has it preselected, and an order without a fresh pick uses it (address included)
+await addCream(); await p.goto(B + "/checkout"); await p.waitForTimeout(1200); await p.click("text=7-ELEVEN store pickup");
+ok((await p.textContent("main")).includes("Zhongxiao Test Store #131386") && !(await p.textContent("main")).includes("not selected"), "default store is preselected at checkout");
+ok(await p.locator("button:has-text('Continue')").isEnabled(), "Continue enabled with the default store");
+await p.fill("#recipientName", "Chen Mei-Ling"); await p.click("button:has-text('Continue')"); await p.waitForURL(/step=info/); await p.fill("#email", "mei@example.com"); await p.check("[name=terms]");
+await p.click("button:has-text('Place order')"); await p.waitForSelector("text=fake NewebPay");
+ok(sql(`select store_id||'|'||address from "order" where user_id=${ME} order by id desc limit 1`) === "131386|Taipei City Zhongzheng Dist. Zhongxiao E. Rd. 1", "second order used the default store and its address");
+// profile: Change store
+await p.goto(B + "/member"); await p.waitForTimeout(1000);
+ok((await p.textContent("main")).includes("Zhongxiao Test Store #131386"), "profile shows the default store");
+await p.click("text=Change store →"); await p.waitForURL(`${B}/member`, { timeout: 15000 }); await p.waitForTimeout(1200);
+ok(/^M/.test(lastReq?.plain.MerchantOrderNo ?? ""), "profile flow uses a member token: " + lastReq?.plain.MerchantOrderNo);
+ok(sql(`select default_store_id||'|'||default_store_name||'|'||default_store_addr from "user" where phone_number='+886987654321'`) === "999001|Profile Test Store|Kaohsiung City Lingya Dist. Test Rd. 9", "default store changed from the profile");
+ok((await p.textContent("main")).includes("Profile Test Store #999001"), "profile shows the new default store");
+ok(!(await p.context().cookies()).some((c) => c.name === "9lab_store"), "store cookie cleared after saving the default");
+// the default-store route needs a signed-in member and a signed cookie
+const anon = await fetch(`${B}/api/member/default-store`, { redirect: "manual" });
+ok(anon.status >= 300 && anon.status < 400 && (anon.headers.get("location") ?? "").includes("/login"), "signed-out visitor is sent to login");
+const before = sql(`select default_store_name from "user" where phone_number='+886987654321'`);
+await p.goto(`${B}/api/member/default-store`); await p.waitForTimeout(800);
+ok(sql(`select default_store_name from "user" where phone_number='+886987654321'`) === before && p.url().includes("store=failed"), "without a signed store cookie nothing is saved");
 
 // cap: more than NT$20,000 of goods with store pickup is blocked
 sql(`delete from cart_item where user_id=${ME}; insert into cart_item(user_id, variant_id, qty) select ${ME}, v.id, least(v.stock, 99) from variant v where v.stock > 0 and v.price * least(v.stock, 99) >= 5000 order by v.id limit 6`);

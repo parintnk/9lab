@@ -24,7 +24,7 @@ test("storeMapParams carries what the manual lists", () => {
 
 test("parseStoreReturn reads JSON, nested Result and query-string forms, rejects the rest", () => {
   const j = JSON.stringify({ LgsType: "C2C", ShipType: "1", MerchantOrderNo: "S0123", StoreName: "A", StoreTel: "02", StoreAddr: "B", StoreID: "131386" });
-  assert.deepEqual(parseStoreReturn(j), { id: "131386", name: "A", addr: "B", tel: "02" });
+  assert.deepEqual(parseStoreReturn(j), { id: "131386", name: "A", addr: "B", tel: "02", token: "S0123" });
   assert.equal(parseStoreReturn(JSON.stringify({ Status: "SUCCESS", Result: j }))?.id, "131386");
   assert.equal(parseStoreReturn("StoreID=1&StoreName=X&StoreAddr=Y")?.name, "X");
   assert.equal(parseStoreReturn(JSON.stringify({ StoreName: "A" })), null);

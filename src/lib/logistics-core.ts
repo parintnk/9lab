@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const CVS_MAX = 20_000; // pickup orders are capped at NT$20,000 (manual errors 2103 / 2104)
 export const STORE_COOKIE = "9lab_store";
+export const MEMBER_TOKEN = "M"; // the one-off store-map token starts with M when the store is picked from the profile ("S" at checkout)
 export const STORE_TTL_MS = 30 * 60_000;
 
 export type Store = { id: string; name: string; addr: string; tel: string };
@@ -35,14 +36,14 @@ export function storeMapParams(o: { token: string; returnUrl: string; lgsType: s
 }
 
 /** What NewebPay sends back after the shopper picks a store (decrypted JSON or query string). */
-export function parseStoreReturn(plain: string): Store | null {
+export function parseStoreReturn(plain: string): (Store & { token: string }) | null {
   let r: Record<string, unknown>;
   try { r = JSON.parse(plain); } catch { r = Object.fromEntries(new URLSearchParams(plain)); }
   if (typeof r.Result === "string") { try { r = JSON.parse(r.Result); } catch { /* keep r */ } }
   const id = r.StoreID, name = r.StoreName;
   if (typeof id !== "string" && typeof id !== "number") return null;
   if (typeof name !== "string" || !name) return null;
-  return { id: String(id), name, addr: typeof r.StoreAddr === "string" ? r.StoreAddr : "", tel: typeof r.StoreTel === "string" ? r.StoreTel : "" };
+  return { id: String(id), name, addr: typeof r.StoreAddr === "string" ? r.StoreAddr : "", tel: typeof r.StoreTel === "string" ? r.StoreTel : "", token: typeof r.MerchantOrderNo === "string" ? r.MerchantOrderNo : "" };
 }
 
 /** "+886912345678" → "0912345678" (the logistics API wants the 10-digit local mobile number). */

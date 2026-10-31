@@ -39,6 +39,7 @@ export const auth = betterAuth({
       street: { type: "string", required: false },
       defaultStoreId: { type: "string", required: false }, // 7-ELEVEN store id from the store picker
       defaultStoreName: { type: "string", required: false },
+      defaultStoreAddr: { type: "string", required: false },
       newsOptIn: { type: "boolean", required: false, defaultValue: false },
       termsAcceptedAt: { type: "date", required: false },
       tier: { type: "string", required: false, defaultValue: "member", input: false },

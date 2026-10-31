@@ -94,7 +94,10 @@ export async function placeOrder(_: PlaceState, form: FormData): Promise<PlaceSt
   }
   if (s.data.shipping === "cvs_711" && total > CVS_MAX) return { error: `Store pickup is limited to ${nt(CVS_MAX)} per order. Choose home delivery or split the order.` };
   // Store picker on: the store comes from the signed cookie set by /api/newebpay/store, never from the form.
-  const store = s.data.shipping === "cvs_711" && logisticsOn() ? verifyStore((await cookies()).get(STORE_COOKIE)?.value, process.env.BETTER_AUTH_SECRET!) : null;
+  // No fresh pick? The member's saved default store (from the database) stands in.
+  const store = s.data.shipping === "cvs_711" && logisticsOn()
+    ? verifyStore((await cookies()).get(STORE_COOKIE)?.value, process.env.BETTER_AUTH_SECRET!) ?? (me.defaultStoreId && me.defaultStoreName ? { id: me.defaultStoreId, name: me.defaultStoreName, addr: me.defaultStoreAddr ?? "", tel: "" } : null)
+    : null;
   if (s.data.shipping === "cvs_711" && logisticsOn() && !store) return { error: "Please choose your pickup store first." };
   const number = `9L${taipeiDate(new Date())}${randomInt(10000, 100000)}`; // unique index rejects the rare clash
 
@@ -123,7 +126,7 @@ export async function placeOrder(_: PlaceState, form: FormData): Promise<PlaceSt
       newsOptIn: form.get("newsOptIn") === "on" || me.newsOptIn,
       termsAcceptedAt: me.termsAcceptedAt ?? new Date(),
       contactEmail: me.contactEmail ?? c.data.email,
-      ...(store && !me.defaultStoreId && { defaultStoreId: store.id, defaultStoreName: store.name }), // first pickup store becomes the default
+      ...(store && !me.defaultStoreId && { defaultStoreId: store.id, defaultStoreName: store.name, defaultStoreAddr: store.addr }), // first pickup store becomes the default
     }).where(eq(user.id, me.id));
   }); } catch (e) {
     if (e instanceof Error && e.message === "coupon taken") return { error: "That coupon was just used. Remove it and try again." };

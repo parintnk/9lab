@@ -33,6 +33,7 @@ export const user = pgTable("user", {
   street: text("street"),
   defaultStoreId: text("default_store_id"),
   defaultStoreName: text("default_store_name"),
+  defaultStoreAddr: text("default_store_addr"),
   newsOptIn: boolean("news_opt_in").default(false),
   termsAcceptedAt: timestamp("terms_accepted_at"),
   tier: text("tier").default("member"),

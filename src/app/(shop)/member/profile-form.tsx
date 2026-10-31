@@ -6,13 +6,14 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { authClient } from "@/lib/auth-client";
 import { isDistrictOf } from "@/lib/tw";
 import { CityDistrict } from "../_chrome/city-district";
+import { StoreStrip } from "../checkout/store-strip";
 import { LegalLink, type Legal } from "../_chrome/legal-link";
 import { saveProfile, type SaveState } from "./actions";
 
 type Me = {
   lastName?: string | null; firstName?: string | null; contactEmail?: string | null; phoneNumber?: string | null;
   birthday?: string | null; gender?: string | null; city?: string | null; district?: string | null; street?: string | null;
-  defaultStoreName?: string | null; newsOptIn?: boolean | null; termsAcceptedAt?: Date | null;
+  defaultStoreId?: string | null; defaultStoreName?: string | null; defaultStoreAddr?: string | null; newsOptIn?: boolean | null; termsAcceptedAt?: Date | null;
 };
 
 const field = "h-11 w-full rounded-none border border-[#bdbdbd] px-3 text-[13px] outline-none focus:border-neutral-900 user-invalid:border-red-500";
@@ -22,7 +23,7 @@ const box = "grid size-5 flex-none place-items-center border-[1.5px] border-neut
 const YEARS = Array.from({ length: new Date().getFullYear() - 1929 }, (_, i) => String(new Date().getFullYear() - i));
 const two = (n: number) => String(n).padStart(2, "0");
 
-export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {
+export function ProfileForm({ me, legal, pickup }: { me: Me; legal: Legal; pickup: boolean }) {
   const t = useT();
   const router = useRouter();
   const [state, action, pending] = useActionState<SaveState, FormData>(saveProfile, null);
@@ -94,8 +95,9 @@ export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {
 
       <div>
         <span className={label}>{t("Default pickup store")}</span>
-        {/* ponytail: "Change" opens the 7-ELEVEN store picker (WF 1.7); comes with checkout/logistics */}
-        <p className="bg-[#f3f3f3] p-3 text-[13px]">{me.defaultStoreName ?? t("Chosen at your first 7-ELEVEN checkout")}</p>
+        {pickup
+          ? <StoreStrip store={me.defaultStoreId && me.defaultStoreName ? { id: me.defaultStoreId, name: me.defaultStoreName, addr: me.defaultStoreAddr ?? "", tel: "" } : null} kind="member" beforeLeave={() => {}} empty={t("Not chosen yet")} />
+          : <p className="bg-[#f3f3f3] p-3 text-[13px]">{me.defaultStoreName ?? t("Chosen at your first 7-ELEVEN checkout")}</p>}
       </div>
 
       <div className="mt-1 flex flex-col gap-3 text-[13px] leading-normal">

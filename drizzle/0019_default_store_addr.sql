@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "default_store_addr" text;
