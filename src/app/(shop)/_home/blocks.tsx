@@ -1,3 +1,4 @@
+import { getT } from "@/i18n/server";
 import Link from "next/link";
 import { pillOutline, SectionTitle } from "../_chrome/section-title";
 import { ProductCard } from "../product-card";
@@ -25,13 +26,14 @@ export function Tiles({ config }: { config: BlockConfig<"tiles"> }) {
   );
 }
 
-export function ProductsBlock({ config, cards }: { config: BlockConfig<"products">; cards: Card[] }) {
+export async function ProductsBlock({ config, cards }: { config: BlockConfig<"products">; cards: Card[] }) {
   if (!cards.length) return null;
+  const t = await getT();
   return (
     <section className="mx-auto w-full max-w-5xl px-4">
       <SectionTitle className="mb-4">{config.title}</SectionTitle>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4">{cards.map((p) => <ProductCard key={p.id} p={p} />)}</ul>
-      {config.viewAll && <div className="mt-6 text-center"><SmartLink href={config.viewAll} className={pillOutline}>View all</SmartLink></div>}
+      {config.viewAll && <div className="mt-6 text-center"><SmartLink href={config.viewAll} className={pillOutline}>{t("View all")}</SmartLink></div>}
     </section>
   );
 }

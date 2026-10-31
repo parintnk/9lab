@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import { SmartLink } from "./smart-link";
 
@@ -7,6 +8,7 @@ type Slide = { image: string; alt: string; link: string | null };
 // WF 1.2 "HERO BANNER": swipe (scroll-snap), moves on by itself every 5 s, dots show where you are.
 // Stops while pointed at / focused / touched, and for people who ask for less motion.
 export function Slides({ items }: { items: Slide[] }) {
+  const t = useT();
   const strip = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -22,14 +24,14 @@ export function Slides({ items }: { items: Slide[] }) {
 
   if (!n) return null;
   return (
-    <section role="region" aria-roledescription="carousel" aria-label="Featured" className="relative"
+    <section role="region" aria-roledescription="carousel" aria-label={t("Featured")} className="relative"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)} onTouchStart={() => setPaused(true)} onTouchEnd={() => setPaused(false)}>
       <div ref={strip} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((s, i) => {
           // eslint-disable-next-line @next/next/no-img-element -- our own resized /uploads files
           const img = <img src={s.image} alt={s.alt} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} draggable={false} className="aspect-[4/5] w-full object-cover md:aspect-[21/9]" />;
           return (
-            <div key={s.image + i} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${n}`} className="w-full shrink-0 snap-center">
+            <div key={s.image + i} role="group" aria-roledescription="slide" aria-label={t("{i} of {n}", { i: i + 1, n })} className="w-full shrink-0 snap-center">
               {s.link ? <SmartLink href={s.link}>{img}</SmartLink> : img}
             </div>
           );
@@ -38,7 +40,7 @@ export function Slides({ items }: { items: Slide[] }) {
       {n > 1 && (
         <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">
           {items.map((_, i) => (
-            <button key={i} type="button" aria-label={`Go to slide ${i + 1}`} aria-current={i === at} onClick={() => go(i)}
+            <button key={i} type="button" aria-label={t("Go to slide {i}", { i: i + 1 })} aria-current={i === at} onClick={() => go(i)}
               className={`h-1 transition-all ${i === at ? "w-[18px] bg-white" : "w-1.5 bg-white/60"}`} />
           ))}
         </div>

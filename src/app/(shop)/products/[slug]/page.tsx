@@ -1,3 +1,4 @@
+import { getT } from "@/i18n/server";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -16,6 +17,7 @@ import { TrackView } from "./track-view";
 
 // WF 1.3 · product page
 export default async function ProductPage({ params, searchParams }: PageProps<"/products/[slug]">) {
+  const t = await getT();
   const { slug } = await params;
   const rq = parseReviewQuery(await searchParams);
   const [p] = await db.select().from(product).where(and(eq(product.slug, slug), eq(product.active, true)));
@@ -35,11 +37,11 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           <h1 className="text-xl font-semibold">{p.name}</h1>
           <HeartButton productId={p.id} name={p.name} className="shrink-0 border border-neutral-200" />
         </div>
-        {rating.count > 0 && <a href="#reviews" className="mt-1 inline-block text-sm">★ {rating.avg.toFixed(1)} · <span className="underline">{rating.count} {rating.count === 1 ? "review" : "reviews"}</span></a>}
+        {rating.count > 0 && <a href="#reviews" className="mt-1 inline-block text-sm">★ {rating.avg.toFixed(1)} · <span className="underline">{rating.count === 1 ? t("{n} review", { n: 1 }) : t("{n} reviews", { n: rating.count })}</span></a>}
         {p.description && <p className="mt-1 text-sm text-neutral-500">{p.description}</p>}
 
         {variants.length === 0
-          ? <p className="mt-5 rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-600">Currently unavailable.</p>
+          ? <p className="mt-5 rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-600">{t("Currently unavailable.")}</p>
           : soldOut
             ? <>
                 <p className="mt-4 text-2xl font-semibold">{nt(variants[0].price)}</p>

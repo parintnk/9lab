@@ -13,6 +13,8 @@ const files = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); retur
 const keys = new Set();
 for (const r of ROOTS) for (const f of files(r)) for (const m of readFileSync(f, "utf8").matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) keys.add(JSON.parse(`"${m[1]}"`));
 
+for (const m of readFileSync("src/i18n/dynamic.ts", "utf8").matchAll(/"((?:[^"\\]|\\.)*)"/g)) keys.add(JSON.parse(`"${m[1]}"`));
+
 const read = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {});
 const mine = read("src/i18n/zh-Hant.json"), proto = read(PROTO);
 const out = {}, missing = [];
