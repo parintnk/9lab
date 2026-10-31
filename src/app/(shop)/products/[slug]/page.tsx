@@ -1,14 +1,16 @@
 import { getT } from "@/i18n/server";
 import { notFound } from "next/navigation";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { product, productSection, variant } from "@/db/schema";
 import { nt } from "@/lib/shop";
-import { parseReviewQuery } from "@/lib/review-core";
+import { productCards } from "@/lib/catalog";
+import { parseReviewQuery, stars } from "@/lib/review-core";
 import { productRating } from "@/lib/review-db";
 import { alertedProductIds } from "@/lib/stock-alert";
 import { currentUserId } from "@/lib/session";
 import { HeartButton } from "../../heart-button";
+import { ProductCard } from "../../product-card";
 import { BuyBox } from "./buy-box";
 import { NotifyMe } from "./notify-me";
 import { ProductGallery } from "./product-gallery";
@@ -28,41 +30,51 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   const soldOut = variants.length > 0 && variants.every((v) => v.stock === 0);
   const sections = await db.select().from(productSection).where(eq(productSection.productId, p.id)).orderBy(asc(productSection.sort), asc(productSection.id));
 
+  const recs = await productCards(p.categoryId ? and(eq(product.categoryId, p.categoryId), ne(product.id, p.id)) : ne(product.id, p.id), { limit: 4 });
+
   return (
-    <main className="mx-auto w-full max-w-5xl md:grid md:grid-cols-2 md:gap-10 md:px-5 md:py-8">
+    <main className="mx-auto w-full max-w-5xl">
       <TrackView productId={p.id} />
-      <ProductGallery images={p.images} alt={p.name} />
-      <div className="px-5 py-5 md:px-0">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-xl font-semibold">{p.name}</h1>
-          <HeartButton productId={p.id} name={p.name} className="shrink-0 border border-neutral-200" />
-        </div>
-        {rating.count > 0 && <a href="#reviews" className="mt-1 inline-block text-sm">★ {rating.avg.toFixed(1)} · <span className="underline">{rating.count === 1 ? t("{n} review", { n: 1 }) : t("{n} reviews", { n: rating.count })}</span></a>}
-        {p.description && <p className="mt-1 text-sm text-neutral-500">{p.description}</p>}
+      <div className="md:grid md:grid-cols-2 md:gap-10 md:px-5 md:py-8">
+        <ProductGallery images={p.images} alt={p.name} />
+        <div className="flex flex-col gap-3.5 px-4 pt-3.5 pb-4 md:px-0 md:pt-0">
+          <div className="mt-1.5 flex items-start gap-3">
+            <h1 className="flex-1 text-[22px] leading-[1.3] font-semibold">{p.name}</h1>
+            <HeartButton productId={p.id} name={p.name} className="!size-[42px] shrink-0 border border-[#ccc] !text-[18px]" />
+          </div>
+          {rating.count > 0 && <a href="#reviews" className="text-[13px]">{stars(Math.round(rating.avg))} <span className="text-[#444] underline">{rating.avg.toFixed(1)} · {rating.count === 1 ? t("{n} review", { n: 1 }) : t("{n} reviews", { n: rating.count })}</span></a>}
+          {p.description && <p className="text-[13px] leading-[1.55] text-[#555]">{p.description}</p>}
 
-        {variants.length === 0
-          ? <p className="mt-5 rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-600">{t("Currently unavailable.")}</p>
-          : soldOut
-            ? <>
-                <p className="mt-4 text-2xl font-semibold">{nt(variants[0].price)}</p>
-                <NotifyMe productId={p.id} slug={p.slug} signedIn={!!uid} subscribed={alerted.includes(p.id)} />
-              </>
-            : <BuyBox variants={variants.map(({ id, name, price, compareAtPrice, stock }) => ({ id, name, price, compareAtPrice, stock }))} />}
+          {variants.length === 0
+            ? <p className="bg-neutral-100 px-4 py-3 text-sm text-neutral-600">{t("Currently unavailable.")}</p>
+            : soldOut
+              ? <>
+                  <p className="flex items-baseline gap-2.5"><b className="text-[20px]">{nt(variants[0].price)}</b></p>
+                  <NotifyMe productId={p.id} slug={p.slug} signedIn={!!uid} subscribed={alerted.includes(p.id)} />
+                </>
+              : <BuyBox variants={variants.map(({ id, name, price, compareAtPrice, stock }) => ({ id, name, price, compareAtPrice, stock }))} />}
 
-        <div className="mt-8 divide-y divide-neutral-200 border-y border-neutral-200">
-          {sections.map((sec) => (
-            <details key={sec.id} className="group py-3">
-              <summary className="flex cursor-pointer list-none justify-between font-medium">
-                {sec.title}<span className="transition group-open:rotate-180">⌄</span>
-              </summary>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-neutral-600">
-                {sec.body.split("\n").filter((l) => l.trim()).map((line, i) => <li key={i}>{line}</li>)}
-              </ul>
-            </details>
-          ))}
+          <div className="mt-1 flex flex-col">
+            {sections.map((sec) => (
+              <details key={sec.id} className="group border-b border-[#ddd]">
+                <summary className="flex h-[52px] cursor-pointer list-none items-center justify-between text-[14px]">
+                  {sec.title}<span className="inline-block font-normal transition-transform group-open:rotate-180">⌄</span>
+                </summary>
+                <div className="flex flex-col gap-1.5 pb-4 text-[13px] leading-[1.55] text-[#333]">
+                  {sec.body.split("\n").filter((l) => l.trim()).map((line, i) => <span key={i}>{line}</span>)}
+                </div>
+              </details>
+            ))}
+          </div>
         </div>
-        <Reviews productId={p.id} slug={p.slug} q={rq} />
       </div>
+      <Reviews productId={p.id} slug={p.slug} q={rq} />
+      {recs.length > 0 && (
+        <section>
+          <h2 className="px-4 pt-8 pb-4 text-[16px] font-medium">{t("You may also like")}</h2>
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 pb-10 md:grid-cols-4">{recs.map((c) => <ProductCard key={c.id} p={c} />)}</ul>
+        </section>
+      )}
     </main>
   );
 }

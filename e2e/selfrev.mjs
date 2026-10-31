@@ -21,11 +21,11 @@ const P = "/products/ceramide-barrier-repair-cream";
 const go = async (u) => { await p.goto(B + u); await p.waitForLoadState("networkidle"); };
 
 // write → edit → delete
-await go(P); await p.locator("summary:has-text('Write a review')").click();
+await go(P); await p.locator("button:has-text('Write a review')").click();
 await p.locator("button[aria-label='3 stars']").click(); await p.locator("textarea[name=body]").fill("E2E first version"); await p.click("button:has-text('Submit review')");
-await p.waitForSelector("summary:has-text('Edit your review')");
+await p.waitForSelector("button:has-text('Edit your review')");
 ok(sql(`select rating||body from review where user_id='${uid}'`) === "3E2E first version", "created");
-await p.locator("summary:has-text('Edit your review')").click();
+await p.locator("button:has-text('Edit your review')").click();
 ok((await p.locator("textarea[name=body]").inputValue()) === "E2E first version" && (await p.locator("button[aria-label='3 stars'][aria-checked=true]").count()) === 1, "edit form prefilled");
 await p.locator("button[aria-label='5 stars']").click(); await p.locator("textarea[name=body]").fill("E2E second version"); await p.click("button:has-text('Save changes')");
 await p.waitForTimeout(1200);
@@ -33,7 +33,7 @@ ok(sql(`select rating||body from review where user_id='${uid}'`) === "5E2E secon
 await go(P); ok((await p.locator("#reviews li:has-text('E2E second version')").count()) === 1 && (await p.locator("#reviews li:has-text('first version')").count()) === 0, "shop shows edited text");
 ok(sql(`select count(*) from review where product_id=1 and body like 'E2E someone%'`) === "1", "other's review untouched");
 // short text refused on edit (forged: remove minlength)
-await p.locator("summary:has-text('Edit your review')").click();
+await p.locator("button:has-text('Edit your review')").click();
 await p.evaluate(() => { const t = document.querySelector("textarea[name=body]"); t.removeAttribute("minlength"); t.value = "no"; });
 await p.click("button:has-text('Save changes')"); await p.waitForTimeout(800);
 ok(sql(`select body from review where user_id='${uid}'`) === "E2E second version" && (await p.locator("[role=alert]").count()) >= 1, "short edit refused");
@@ -43,12 +43,12 @@ await p.click("button:has-text('Save changes')"); await p.waitForTimeout(800);
 ok(sql(`select body from review where user_id='${uid}'`) === "E2E second version", "outside photo refused on edit");
 // hidden stays hidden after edit
 sql(`update review set hidden=true where user_id='${uid}'`);
-await go(P); await p.locator("summary:has-text('Edit your review')").click(); await p.locator("textarea[name=body]").fill("E2E edited while hidden"); await p.click("button:has-text('Save changes')"); await p.waitForTimeout(1200);
+await go(P); await p.locator("button:has-text('Edit your review')").click(); await p.locator("textarea[name=body]").fill("E2E edited while hidden"); await p.click("button:has-text('Save changes')"); await p.waitForTimeout(1200);
 ok(sql(`select hidden||body from review where user_id='${uid}'`) === "trueE2E edited while hidden", "edit keeps hidden");
 sql(`update review set hidden=false where user_id='${uid}'`);
 // delete
 p.on("dialog", (d) => d.accept());
-await go(P); await p.click("button:has-text('Delete my review')"); await p.waitForSelector("summary:has-text('Write a review')");
+await go(P); await p.click("button:has-text('Delete my review')"); await p.waitForSelector("button:has-text('Write a review')");
 ok(sql(`select count(*) from review where user_id='${uid}'`) === "0", "deleted; can write again");
 ok(sql(`select count(*) from review where body like 'E2E someone%'`) === "1", "other's review still there after my delete");
 

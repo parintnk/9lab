@@ -110,7 +110,7 @@ export default function CartPage() {
       )}
 
       {undo && (
-        <div role="status" className="fixed inset-x-5 bottom-5 z-30 mx-auto flex max-w-md items-center justify-between rounded-full bg-neutral-900 px-5 py-3 text-sm text-white">
+        <div role="status" className="fixed inset-x-5 bottom-5 z-40 mx-auto flex max-w-md items-center justify-between rounded-full bg-neutral-900 px-5 py-3 text-sm text-white">
           <span className="truncate">{t("Removed {name}", { name: undo.name })}</span>
           <button type="button" className="ml-4 font-semibold underline" onClick={() => { setQty(undo.variantId, undo.qty); setUndo(null); }}>{t("Undo")}</button>
         </div>

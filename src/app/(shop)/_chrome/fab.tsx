@@ -8,7 +8,7 @@ export function Fab({ line, instagram }: { line: string; instagram: string }) {
   const [open, setOpen] = useState(false);
   const item = "flex h-10 items-center rounded-full bg-white px-4 text-[12px] font-medium shadow-[0_2px_8px_rgba(0,0,0,.25)]";
   return (
-    <div className="fixed right-4 bottom-6 z-30 flex flex-col items-end gap-2.5">
+    <div className="fixed right-4 bottom-6 z-20 flex flex-col items-end gap-2.5">
       {open && (
         <div className="flex flex-col items-end gap-2">
           {line && <a href={line} target="_blank" rel="noopener noreferrer" className={item}>LINE</a>}

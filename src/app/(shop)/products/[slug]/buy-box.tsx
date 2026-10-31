@@ -20,23 +20,23 @@ export function BuyBox({ variants }: { variants: V[] }) {
 
   return (
     <>
-      <p className="mt-4 text-2xl font-semibold">
-        {nt(selected.price)}
+      <p className="flex items-baseline gap-2.5">
+        <b className="text-[20px]">{nt(selected.price)}</b>
         {selected.compareAtPrice && <>
-          <s className="ml-2 text-base font-normal text-neutral-400">{nt(selected.compareAtPrice)}</s>
-          <span className="ml-2 bg-[#b00020] px-1.5 py-0.5 align-middle font-mono text-[10px] tracking-[.06em] text-white">{t("SALE")}</span>
+          <s className="text-[13px] text-[#999]">{nt(selected.compareAtPrice)}</s>
+          <span className="rounded-[10px] border border-neutral-900 px-[7px] py-0.5 text-[10px] tracking-[.08em]">{t("SALE")}</span>
         </>}
       </p>
-      <p className="text-xs text-neutral-500">{t("Tax included · Free shipping over {amount}", { amount: nt(rates.freeMin) })}</p>
+      <p className="-mt-2 text-[11px] text-[#777]">{t("Tax included · Free shipping over {amount}", { amount: nt(rates.freeMin) })}</p>
 
       {variants.length > 1 && (
-        <fieldset className="mt-5">
-          <legend className="mb-2 text-sm font-medium">{t("Size")}</legend>
+        <fieldset>
+          <legend className="mb-2 text-[12px] text-[#555]">{t("Option")}</legend>
           <div className="flex flex-wrap gap-2">
             {variants.map((v) => (
               <button key={v.id} type="button" disabled={v.stock === 0} aria-pressed={v.id === selected.id}
                 onClick={() => { setSelected(v); setQty(1); }}
-                className={`rounded-full border px-4 py-2 text-sm ${v.id === selected.id ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"} disabled:border-dashed disabled:text-neutral-400`}>
+                className={`h-[38px] rounded-full border px-[18px] text-[13px] ${v.id === selected.id ? "border-neutral-900 bg-neutral-900 text-white" : "border-[#bbb]"} disabled:border-dashed disabled:text-neutral-400`}>
                 {v.name}{v.stock === 0 && ` · ${t("Sold out")}`}
               </button>
             ))}
@@ -44,19 +44,21 @@ export function BuyBox({ variants }: { variants: V[] }) {
         </fieldset>
       )}
 
-      <div className="mt-5 flex items-center gap-4">
-        <span className="text-sm font-medium">{t("Quantity")}</span>
-        <div className="flex items-center rounded-full border border-neutral-300">
-          <button type="button" aria-label={t("Decrease")} onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-4 py-2">−</button>
-          <span className="w-6 text-center" aria-live="polite">{qty}</span>
-          <button type="button" aria-label={t("Increase")} disabled={qty >= max} onClick={() => setQty((q) => q + 1)} className="px-4 py-2 disabled:text-neutral-300">+</button>
+      <div>
+        <div className="mb-2 text-[12px] text-[#555]">{t("Quantity")}</div>
+        <div className="flex items-center gap-3">
+          <div className="flex h-[46px] w-[136px] items-center justify-between border border-neutral-900 text-base">
+            <button type="button" aria-label={t("Decrease")} onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid size-11 place-items-center">−</button>
+            <span aria-live="polite">{qty}</span>
+            <button type="button" aria-label={t("Increase")} disabled={qty >= max} onClick={() => setQty((q) => q + 1)} className="grid size-11 place-items-center disabled:text-neutral-300">+</button>
+          </div>
+          {selected.stock > 0 && selected.stock <= 5 && <span className="text-xs text-red-600">{t("Only {n} left", { n: selected.stock })}</span>}
         </div>
-        {selected.stock > 0 && selected.stock <= 5 && <span className="text-xs text-red-600">{t("Only {n} left", { n: selected.stock })}</span>}
       </div>
 
       <button type="button" disabled={max === 0}
         onClick={() => { add(selected.id, Math.min(qty, max)); setQty(1); setSheetOpen(true); }}
-        className="mt-6 w-full rounded-full bg-neutral-900 py-3.5 font-medium text-white disabled:bg-neutral-300">
+        className="h-[50px] w-full bg-neutral-900 text-[14px] font-medium tracking-[.06em] text-white hover:bg-neutral-700 disabled:bg-neutral-300">
         {selected.stock === 0 ? t("SOLD OUT") : max === 0 ? t("ALL STOCK IN YOUR CART") : t("ADD TO CART")}
       </button>
 

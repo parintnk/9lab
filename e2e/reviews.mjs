@@ -17,7 +17,7 @@ watch(anon);
 // anon sees a login link, no form
 await anon.goto(B + "/products/ceramide-barrier-repair-cream"); await anon.waitForLoadState("networkidle");
 ok((await anon.locator("text=Sign in to write a review").count()) === 1, "anon: sign-in link");
-ok((await anon.locator("summary:has-text('Write a review')").count()) === 0, "anon: no form");
+ok((await anon.locator("button:has-text('Write a review')").count()) === 0, "anon: no form");
 ok((await anon.request.post(B + "/api/review-upload", { multipart: { file: { name: "a.png", mimeType: "image/png", buffer: Buffer.alloc(10) } } })).status() === 401, "anon upload 401");
 
 // customer login
@@ -47,18 +47,18 @@ await page1(); ok((await p.locator("text=Only customers who bought this").count(
 sql(`delete from "order" where number in ('9LRVPEND','9LRVCANC')`);
 mk("9LRVPAID", "paid");
 sql(`update "order" set user_id='${uid}' where number in (${parked.map((n) => `'${n}'`).join(",")})`);
-await page1(); ok((await p.locator("summary:has-text('Write a review')").count()) === 1, "paid order unlocks the form");
+await page1(); ok((await p.locator("button:has-text('Write a review')").count()) === 1, "paid order unlocks the form");
 
 // validation
-const form = p.locator("details:has(summary:has-text('Write a review'))");
-await form.locator("summary").click();
+await p.locator("button:has-text('Write a review')").click();
+const form = p.locator("form:has(textarea[name=body])");
 ok(await form.locator("button:has-text('Submit review')").isDisabled(), "submit disabled without stars");
 await form.locator("button[aria-label='4 stars']").click();
 await form.locator("textarea").fill("hey"); await form.locator("button:has-text('Submit review')").click(); await p.waitForTimeout(500);
 ok(sql(`select count(*) from review where user_id='${uid}'`) === "0", "short text refused (browser minlength)");
 // forged: other product (bought none), rating 9, long text, outside photo
 const forge = async (fields) => {
-  await page1(); await p.locator("summary:has-text('Write a review')").click();
+  await page1(); await p.locator("button:has-text('Write a review')").click();
   await p.locator("button[aria-label='4 stars']").click();
   await p.locator("textarea[name=body]").fill("E2E valid body text");
   await p.evaluate((f) => { const fm = document.querySelector("input[name=productId]").closest("form"); fm.querySelector("textarea").removeAttribute("minlength"); fm.querySelector("textarea").removeAttribute("maxlength");
@@ -85,19 +85,19 @@ ok(good.status() === 200 && /^\/uploads\/[0-9a-f-]+\.webp$/.test(goodUrl), "png 
 writeFileSync("e2e/out/rv.png", pngBuf);
 
 // happy path with 2 photos through the UI
-await page1(); await p.locator("summary:has-text('Write a review')").click();
+await page1(); await p.locator("button:has-text('Write a review')").click();
 await p.locator("button[aria-label='5 stars']").click();
 await p.locator("textarea[name=body]").fill("E2E love it <b>bold</b> a lot");
 await p.setInputFiles("input[type=file]", ["e2e/out/rv.png", "e2e/out/rv.png"]); await p.waitForSelector("form img >> nth=1");
 ok((await p.locator("form img").count()) === 2, "two photo previews");
-await p.click("button:has-text('Submit review')"); await p.waitForSelector("summary:has-text('Edit your review')");
+await p.click("button:has-text('Submit review')"); await p.waitForSelector("button:has-text('Edit your review')");
 ok(sql(`select rating||'|'||cardinality(photos) from review where user_id='${uid}'`) === "5|2", "saved 5 stars, 2 photos");
 await page1();
-ok((await p.locator("#reviews li:has-text('E2E love it <b>bold</b> a lot')").count()) === 1 && (await p.locator("#reviews li b").count()) === 0, "shown immediately, HTML as text");
+ok((await p.locator("#reviews li:has-text('E2E love it <b>bold</b> a lot')").count()) === 1 && (await p.locator("#reviews li p b").count()) === 0, "shown immediately, HTML as text");
 const firstLast = sql(`select first_name||'|'||coalesce(last_name,'') from "user" where id='${uid}'`);
 const shown = await p.locator("#reviews li").first().textContent();
 ok(!shown.includes("0987") && !shown.includes("886987"), "phone not shown");
-ok((await p.locator("summary:has-text('Edit your review')").count()) === 1 && (await p.locator("summary:has-text('Write a review')").count()) === 0, "no second review form");
+ok((await p.locator("button:has-text('Edit your review')").count()) === 1 && (await p.locator("button:has-text('Write a review')").count()) === 0, "no second review form");
 ok((await p.locator("a[href='#reviews']").first().textContent()).includes("5.0"), "header stars show 5.0 · 1 review: " + (await p.locator("a[href='#reviews']").first().textContent()));
 // duplicate refused (forge form from another tab state is impossible; insert conflict check at DB)
 sql(`insert into review(product_id,user_id,rating,body) values(1,'${uid}',3,'E2E dup') on conflict do nothing`);

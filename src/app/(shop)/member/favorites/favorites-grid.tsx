@@ -42,7 +42,7 @@ export function FavoritesGrid({ cards }: { cards: Card[] }) {
         {shown.map((c) => <ProductCard key={c.id} p={c} onUnfavorite={() => setUndo(c)} />)}
       </ul>
       {undo && (
-        <div role="status" className="fixed inset-x-4 bottom-4 mx-auto flex max-w-md items-center justify-between rounded-lg bg-neutral-900 px-4 py-3 text-sm text-white">
+        <div role="status" className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center justify-between rounded-lg bg-neutral-900 px-4 py-3 text-sm text-white">
           {t("Removed {name}", { name: undo.name })}
           <button type="button" className="font-medium underline" onClick={() => { toggleFavorite(undo.id); setUndo(null); }}>{t("Undo")}</button>
         </div>

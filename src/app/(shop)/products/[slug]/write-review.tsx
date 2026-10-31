@@ -12,6 +12,7 @@ export function WriteReview({ productId, initial }: { productId: number; initial
   const [photos, setPhotos] = useState<string[]>(initial?.photos ?? []);
   const [err, setErr] = useState("");
   const [up, setUp] = useState(false);
+  const [open, setOpen] = useState(false);
 
   async function add(files: FileList | null) {
     setErr("");
@@ -24,11 +25,12 @@ export function WriteReview({ productId, initial }: { productId: number; initial
     }
   }
 
-  if (state.ok && !initial) return <p role="status" className="rounded-lg bg-neutral-100 px-4 py-3 text-sm">{t("Thank you! Your review is up.")}</p>;
+  if (state.ok && !initial) return <p role="status" className="basis-full bg-neutral-100 px-4 py-3 text-sm">{t("Thank you! Your review is up.")}</p>;
+  // A button + a form that drops onto its own line: both are items of the page's button row (flex-wrap).
   return (
-    <details className="text-sm">
-      <summary className="flex h-10 cursor-pointer list-none items-center justify-center border border-neutral-900 font-medium">{initial ? t("Edit your review") : t("Write a review")}</summary>
-      <form action={action} className="mt-3 flex flex-col gap-3">
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="h-10 min-w-0 flex-1 border border-neutral-900 text-[13px] font-medium hover:bg-neutral-900 hover:text-white">{initial ? t("Edit your review") : t("Write a review")}</button>
+      {open && <form action={action} className="order-last mt-2 flex basis-full flex-col gap-3 text-sm">
         <input type="hidden" name="productId" value={productId} />
         <input type="hidden" name="rating" value={rating} />
         {photos.map((u) => <input key={u} type="hidden" name="photo" value={u} />)}
@@ -54,9 +56,9 @@ export function WriteReview({ productId, initial }: { productId: number; initial
           )}
         </div>
         {(err || state.error) && <p role="alert" className="text-red-700">{t(err || state.error || "")}</p>}
-        <button disabled={busy || up || rating === 0} className="self-start rounded-full bg-neutral-900 px-5 py-2 font-medium text-white disabled:opacity-40">{initial ? t("Save changes") : t("Submit review")}</button>
-      </form>
-    </details>
+        <button disabled={busy || up || rating === 0} className="h-11 self-start bg-neutral-900 px-6 text-[13px] font-medium text-white disabled:opacity-40">{initial ? t("Save changes") : t("Submit review")}</button>
+      </form>}
+    </>
   );
 }
 
