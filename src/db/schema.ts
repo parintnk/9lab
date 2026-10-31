@@ -164,7 +164,7 @@ export const coupon = pgTable("coupon", {
 export const userCoupon = pgTable("user_coupon", {
   userId: userRef(),
   couponId: integer("coupon_id").notNull().references(() => coupon.id, { onDelete: "cascade" }),
-  source: text("source").notNull(), // birthday | line_friend | claimed | code
+  source: text("source").notNull(), // birthday | line_friend | claimed | code | admin (given by the team)
   claimedAt: timestamp("claimed_at").defaultNow().notNull(),
   usedAt: timestamp("used_at"),
   orderId: integer("order_id").references(() => order.id),
