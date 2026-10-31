@@ -1,4 +1,5 @@
 "use client";
+import { lineTotal } from "@/lib/addon-core";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { priceLines, type PricedLine } from "@/lib/cart-actions";
@@ -6,16 +7,21 @@ import { nt, pointsFor, withPrices } from "@/lib/shop";
 import { useCart } from "../cart-provider";
 import { ProductImage } from "../product-image";
 import { useCoupon } from "../use-coupon";
+import type { DealCard } from "@/lib/addon-db";
+import { AddonDeals } from "./addon-deals";
 import { CouponBox } from "./coupon-box";
+import { loadDeals } from "./deals-action";
 
 // WF 1.5 · cart (step 1)
 export default function CartPage() {
   const { lines, setQty, rates } = useCart();
   const [fetched, setFetched] = useState<PricedLine[] | null>(null);
+  const [deals, setDeals] = useState<DealCard[]>([]);
   const [undo, setUndo] = useState<{ variantId: number; qty: number; name: string } | null>(null);
 
   const coupon = useCoupon(undefined, lines);
   useEffect(() => { priceLines(lines).then(setFetched); }, [lines]);
+  useEffect(() => { loadDeals().then(setDeals); }, []);
   useEffect(() => {
     if (!undo) return;
     const t = setTimeout(() => setUndo(null), 5000);
@@ -26,7 +32,7 @@ export default function CartPage() {
   const priced = withPrices(lines, fetched);
 
   const buyable = priced.filter((l) => l.qty > 0);
-  const subtotal = buyable.reduce((s, l) => s + l.price * l.qty, 0);
+  const subtotal = buyable.reduce((s, l) => s + lineTotal(l), 0);
   const count = buyable.reduce((s, l) => s + l.qty, 0);
   const left = rates.freeMin - subtotal;
 
@@ -58,8 +64,9 @@ export default function CartPage() {
                         <button type="button" aria-label="Increase" disabled={l.qty >= l.stock} onClick={() => setQty(l.variantId, l.qty + 1)} className="px-3 py-1 disabled:text-neutral-300">+</button>
                       </div>
                       <p className="text-sm font-semibold">
-                        {l.compareAtPrice && <s className="mr-1.5 font-normal text-neutral-400">{nt(l.compareAtPrice * l.qty)}</s>}
-                        {nt(l.price * l.qty)}
+                        {l.dealOff > 0 && <span className="mr-1.5 inline-block whitespace-nowrap bg-neutral-900 px-1.5 py-0.5 align-middle font-mono text-[10px] font-normal tracking-[.06em] text-white">ADD-ON PRICE</span>}
+                        {(l.compareAtPrice || l.dealOff > 0) && <s className="mr-1.5 font-normal text-neutral-400">{nt((l.compareAtPrice ?? l.price) * l.qty)}</s>}
+                        {nt(lineTotal(l))}
                       </p>
                     </div>
                   )}
@@ -73,6 +80,7 @@ export default function CartPage() {
           </ul>
 
           <CouponBox c={coupon} />
+          <AddonDeals deals={deals} inCart={buyable.map((l) => l.variantId)} hasOther={buyable.some((l) => !deals.some((d) => d.variantId === l.variantId))} onAdd={(id) => setQty(id, 1)} />
 
           <dl className="mt-4 space-y-1.5 border-t border-neutral-200 pt-4 text-sm">
             <div className="flex justify-between"><dt>Subtotal</dt><dd>{nt(subtotal)}</dd></div>

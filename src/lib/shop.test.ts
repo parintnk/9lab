@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { pointsFor, shippingFee, withPrices } from "./shop.ts";
 
 const p = (variantId: number, stock: number) =>
-  ({ variantId, qty: 1, stock, price: 100, compareAtPrice: null, slug: "s", productName: "n", variantName: "v", image: null });
+  ({ variantId, qty: 1, stock, price: 100, compareAtPrice: null, slug: "s", productName: "n", variantName: "v", image: null, dealOff: 0 });
 
 test("withPrices: qty from cart, capped at stock, unknown ids dropped, cart order kept", () => {
   const out = withPrices([{ variantId: 2, qty: 5 }, { variantId: 1, qty: 9 }, { variantId: 3, qty: 1 }], [p(1, 4), p(2, 10)]);

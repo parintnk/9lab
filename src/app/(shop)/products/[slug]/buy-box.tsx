@@ -1,4 +1,5 @@
 "use client";
+import { lineTotal } from "@/lib/addon-core";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { priceLines, type PricedLine } from "@/lib/cart-actions";
@@ -70,7 +71,7 @@ function MiniCart({ variantId, onClose }: { variantId: number; onClose: () => vo
   const priced = withPrices(lines, fetched);
 
   const added = priced.find((l) => l.variantId === variantId);
-  const subtotal = priced.reduce((s, l) => s + l.price * l.qty, 0);
+  const subtotal = priced.reduce((s, l) => s + lineTotal(l), 0);
   const count = priced.reduce((s, l) => s + l.qty, 0);
   const left = rates.freeMin - subtotal;
 

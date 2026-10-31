@@ -1,4 +1,5 @@
 "use client";
+import { lineTotal } from "@/lib/addon-core";
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { PricedLine } from "@/lib/cart-actions";
@@ -31,7 +32,7 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
   const applePay = useSyncExternalStore(noop, () => "ApplePaySession" in window, () => false);
   useEffect(() => { if (state?.fields) gatewayForm.current?.submit(); }, [state]);
 
-  const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0);
+  const subtotal = lines.reduce((t, l) => t + lineTotal(l), 0);
   const coupon = useCoupon(shipping, subtotal); // the server recomputes all of this in placeOrder
   const discount = coupon.ok?.discount ?? 0;
   const fee = coupon.ok?.shippingFee ?? shippingFee(shipping, subtotal, rates);
@@ -129,7 +130,7 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
           <ul className="flex flex-col gap-1 text-sm">
             {lines.map((l) => (
               <li key={l.variantId} className="flex justify-between gap-3">
-                <span>{l.productName} · {l.variantName} × {l.qty}</span><span>{nt(l.price * l.qty)}</span>
+                <span>{l.productName} · {l.variantName} × {l.qty}</span><span>{nt(lineTotal(l))}</span>
               </li>
             ))}
           </ul>

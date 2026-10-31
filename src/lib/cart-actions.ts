@@ -2,7 +2,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { cartItem, favorite, product, variant } from "@/db/schema";
+import { addonDeal, cartItem, favorite, product, variant } from "@/db/schema";
+import { dealOffs } from "./addon-core";
 import { currentUserId } from "./session";
 import { MAX_QTY } from "./shop";
 
@@ -10,6 +11,7 @@ export type Line = { variantId: number; qty: number };
 export type PricedLine = Line & {
   slug: string; productName: string; variantName: string;
   price: number; compareAtPrice: number | null; stock: number; image: string | null;
+  dealOff: number; // add-on deal: NT$ off for one unit of this line (0 = none); see addon-core.ts
 };
 
 const LineSchema = z.object({ variantId: z.number().int().positive(), qty: z.number().int().min(0).max(MAX_QTY) });
@@ -49,12 +51,17 @@ export async function priceLines(raw: unknown): Promise<PricedLine[]> {
     .from(variant).innerJoin(product, eq(variant.productId, product.id))
     .where(and(inArray(variant.id, lines.map((l) => l.variantId)), eq(product.active, true), eq(variant.active, true)));
   const byId = new Map(rows.map((r) => [r.variantId, r]));
-  return lines.flatMap((l) => {
+  const kept = lines.flatMap((l) => {
     const r = byId.get(l.variantId);
     if (!r) return []; // deleted / deactivated product: drop silently
     const { images, ...rest } = r;
     return [{ ...rest, image: images[0] ?? null, qty: Math.min(l.qty, r.stock) }];
   });
+  // add-on deals: decided here, on the server, from what's really in the cart
+  const deals = new Map((await db.select({ id: addonDeal.variantId, price: addonDeal.price }).from(addonDeal)
+    .where(and(eq(addonDeal.active, true), inArray(addonDeal.variantId, kept.map((l) => l.variantId))))).map((d) => [d.id, d.price]));
+  const off = dealOffs(kept, deals);
+  return kept.map((l) => ({ ...l, dealOff: off.get(l.variantId) ?? 0 }));
 }
 
 /** Signed-in favorites (product ids), or null for guests. */

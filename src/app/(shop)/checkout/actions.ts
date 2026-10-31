@@ -1,4 +1,5 @@
 "use server";
+import { lineTotal, orderRows } from "@/lib/addon-core";
 import { randomInt } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
@@ -63,7 +64,7 @@ export async function placeOrder(_: PlaceState, form: FormData): Promise<PlaceSt
     return { error: "Some items sold out or changed. We've updated your cart — please check the total and try again." };
   }
 
-  const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0);
+  const subtotal = lines.reduce((t, l) => t + lineTotal(l), 0);
   const { rates } = await getSettings();
   let fee = shippingFee(s.data.shipping, subtotal, rates), discount = 0, gift: { variantId: number; label: string } | null = null;
 
@@ -100,7 +101,7 @@ export async function placeOrder(_: PlaceState, form: FormData): Promise<PlaceSt
       invoiceTitle: "invoiceTitle" in inv.data ? inv.data.invoiceTitle : null,
     }).returning({ id: order.id });
     await tx.insert(orderItem).values([
-      ...lines.map((l) => ({ orderId: o.id, variantId: l.variantId, name: `${l.productName} · ${l.variantName}`, price: l.price, qty: l.qty })),
+      ...lines.flatMap((l) => orderRows(l).map((r) => ({ orderId: o.id, variantId: l.variantId, name: `${l.productName} · ${l.variantName}${r.deal ? " (add-on deal)" : ""}`, price: r.price, qty: r.qty }))),
       ...(gift ? [{ orderId: o.id, variantId: gift.variantId, name: `${gift.label} (free gift)`, price: 0, qty: 1 }] : []),
     ]);
     if (owned) {

@@ -232,3 +232,11 @@ export const review = pgTable("review", {
   hidden: boolean("hidden").default(false).notNull(),
   createdAt: createdAt(),
 }, (t) => [unique("review_user_product").on(t.userId, t.productId), check("review_rating", sql`${t.rating} between 1 and 5`)]);
+
+// Add-on deals shown in the cart: special price for ONE unit while the cart holds something else (see lib/addon-core.ts).
+export const addonDeal = pgTable("addon_deal", {
+  variantId: integer("variant_id").primaryKey().references(() => variant.id, { onDelete: "cascade" }),
+  price: integer("price").notNull(),
+  active: boolean("active").default(true).notNull(),
+  sort: integer("sort").default(0).notNull(),
+}, (t) => [check("addon_deal_price", sql`${t.price} > 0`)]);

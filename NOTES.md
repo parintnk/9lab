@@ -134,7 +134,7 @@ npm test                      # node --test (unit test *.test.ts)
 **งานรอบถัดไป:** (หลังร้านครบแล้ว) ขนส่ง 7-ELEVEN จริง (รอ 9Lab เลือก B2C/C2C), ผู้ให้บริการ SMS จริง, ใบกำกับภาษี ezPay, i18n, วิดีโอ Mux, ค้นหา/รีวิว ตามแผนในหัวข้อ "หลังร้าน" · ทีหลัง: ขนส่ง 7-ELEVEN (NPA-B52/B58) หลัง 9Lab เลือก B2C/C2C
 
 **ยังไม่ได้ทำ**
-- คูปองวันเกิดอัตโนมัติ (ต้องมี cron) · คูปอง LINE friend (ต้องมี LINE OA) · Add-on deals ในตะกร้า · จำกัดจำนวนใช้รวมทั้งระบบ · throttle การเดาโค้ด (ตอนนี้ต้องล็อกอินก่อน; เพิ่ม rate limit เมื่อมีโค้ดสั้น)
+- คูปองวันเกิดอัตโนมัติ (ต้องมี cron) · คูปอง LINE friend (ต้องมี LINE OA) · จำกัดจำนวนใช้รวมทั้งระบบ · throttle การเดาโค้ด (ตอนนี้ต้องล็อกอินก่อน; เพิ่ม rate limit เมื่อมีโค้ดสั้น)
 - skin type / product type ใน Filter, รูปสินค้าจริง (ต้องใช้อัปโหลด), dropdown เขต, วิดีโอแบรนด์ (Mux)
 - ยกเลิกออเดอร์ / คืนที่ 7-ELEVEN (ต้องใช้ API คืนเงิน NewebPay)
 - ขนส่ง: สร้างใบส่ง + รับสถานะ (NPA-B52/B58) → อัปเดตแถบสถานะ Orders
@@ -166,6 +166,9 @@ npm test                      # node --test (unit test *.test.ts)
   - **Ceiling:** history เก็บในเบราว์เซอร์เดียว ไม่ซิงก์ข้ามเครื่อง · ดูได้เฉพาะผู้ล็อกอิน (แท็บอยู่ใน Member) · แก้รีวิวไม่มีประวัติการแก้ · รูปที่ถอดออกจากรีวิวยังค้างบนดิสก์
 - **2026-10-31 (ฝั่งลูกค้า รอบ D: Notify me + ดาวบนการ์ด)** ไม่มี migration — ใช้ตาราง `stock_alert` ที่มีอยู่ (ต่อ variant, channel `app` = โชว์ในแท็บ ไม่ส่ง LINE/SMS) · `lib/stock-alert.ts` (`subscribe` สมัครทุก variant ของสินค้าได้เมื่อหมดจริงเท่านั้น, `unsubscribe`, `alertedProductIds`) · PDP: ทุก variant หมด → ปุ่ม NOTIFY ME แทน Add to cart (`notify-me.tsx`, ยังไม่ล็อกอิน → ลิงก์ login) · แท็บ "Back in stock" ที่ `/member/back-in-stock` ป้าย BACK! เมื่อมีของแล้ว (เรียงของที่กลับมาก่อน) · `Card.rating` จาก `ratingsFor` (query เดียวต่อรายการ) แสดง ★ avg (n) บน `ProductCard` ทุกที่ (รีวิวที่ซ่อนไม่นับ) · e2e `notify.mjs` 16/0 + ค้นหา/catalog/cart ผ่านเหมือนเดิม
   - **Ceiling:** ไม่ส่งแจ้งเตือนจริง (รอ SMS/LINE OA) · หน้าแอดมินดูคำขอ Notify me ไม่มี (admin พักไว้) · ถ้าสินค้ามีแค่บาง variant ที่หมด ยังซื้อ variant ที่เหลือได้ตามเดิม (ไม่มี Notify รายตัวเลือก)
+- **2026-10-31 (ฝั่งลูกค้า รอบ E: Add-on deals)** migration `0014_addon_deals` (ตาราง `addon_deal`: variant → ราคาพิเศษ, active, sort; check ราคา>0) · `addon-core.ts` + test (`dealOffs`: ลด 1 ชิ้นต่อ variant เมื่อมีไลน์อื่นที่ไม่ใช่ดีล, ดีลคู่ล้วนไม่ลด, ราคาดีล ≥ ปกติไม่ใช้; `lineTotal`, `orderRows`) · `priceLines` เติม `dealOff` จากเซิร์ฟเวอร์ → ตะกร้า/checkout/เช็กคูปอง/mini-cart ใช้ `lineTotal` ที่เดียวกัน · `order_item` แยก 2 แถว (1 ชิ้นราคาดีล "(add-on deal)" + ที่เหลือราคาปกติ) ยอดรวมตรง subtotal, สต็อก/คืนสต็อกนับตามหน่วย · ตะกร้ามีแถบ Add-on deals เลื่อนข้าง + ป้าย ADD-ON PRICE · แอดมิน `/admin/addons` (เพิ่ม/แก้ราคา/เปิดปิด/ลบ, ราคาต้องต่ำกว่าปกติ) · unit 81 · e2e `addon.mjs` 28/0 + cart/checkout/orders ผ่านเหมือนเดิม
+  - **Ceiling:** หนึ่ง variant หนึ่งดีล · ลดครั้งละ 1 ชิ้น · ไม่มีช่วงเวลาเริ่ม–จบ · แต้ม/ค่าส่งฟรี/คูปองคิดจากยอดหลังหักดีล · หน้าแอดมินเป็นแบบเล็กตามที่ตกลง (ไม่มี DnD)
+  - **จบแผนฝั่งลูกค้า A–E แล้ว**
 - **กติกา commit:** ผู้ใช้สั่ง (2026-10-31) ให้ commit ทุกครั้งที่ทำงานเสร็จหนึ่งชิ้น — repo อยู่ที่ `website/` (commit แรก = baseline งานทั้งหมดก่อนหน้า)
 
 ## Return flow (คืนสินค้า) ✅

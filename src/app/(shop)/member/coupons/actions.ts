@@ -1,4 +1,5 @@
 "use server";
+import { lineTotal } from "@/lib/addon-core";
 import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
@@ -63,7 +64,7 @@ export async function applyCoupon(raw: unknown, opts?: { redeem?: boolean; shipp
   if (!owned) return { error: "This coupon isn't in your wallet or was already used" };
 
   const cart = await db.select({ variantId: cartItem.variantId, qty: cartItem.qty }).from(cartItem).where(eq(cartItem.userId, uid));
-  const subtotal = (await priceLines(cart)).reduce((t, l) => t + l.price * l.qty, 0);
+  const subtotal = (await priceLines(cart)).reduce((t, l) => t + lineTotal(l), 0);
   const c = owned.coupon;
   const shipping = z.enum(["cvs_711", "home"]).optional().catch(undefined).parse(opts?.shipping);
   const gift = await giftInfo(c.giftVariantId);
