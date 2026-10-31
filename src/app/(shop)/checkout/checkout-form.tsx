@@ -6,7 +6,8 @@ import { useT } from "@/i18n/client";
 import { lineTotal } from "@/lib/addon-core";
 import type { PricedLine } from "@/lib/cart-actions";
 import { nt, pointsFor, SHIPPING, shippingFee, type Rates, type ShippingMethod } from "@/lib/shop";
-import { TW_CITIES } from "@/lib/tw";
+import { addressLine } from "@/lib/tw";
+import { CityDistrict } from "../_chrome/city-district";
 import { LegalLink, type Legal } from "../_chrome/legal-link";
 import { Stepper } from "../_chrome/stepper";
 import { CouponBox } from "../cart/coupon-box";
@@ -117,11 +118,7 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
               </div>
               {shipping === "home" && (
                 <>
-                  <select name="city" data-step="shipping" value={city} onChange={(e) => setCity(e.target.value)} required className={`${field} bg-white`} aria-label={t("City")}>
-                    <option value="">{t("City / County")}</option>
-                    {TW_CITIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
-                  <input name="district" data-step="shipping" value={district} onChange={(e) => setDistrict(e.target.value)} required placeholder={t("District")} maxLength={50} aria-label={t("District")} className={field} />
+                  <CityDistrict city={city} district={district} step="shipping" required className={`${field} bg-white`} onChange={(c, d) => { setCity(c); setDistrict(d); }} />
                   <input name="street" data-step="shipping" value={street} onChange={(e) => setStreet(e.target.value)} required placeholder={t("Street address")} maxLength={200} autoComplete="street-address" aria-label={t("Street address")} className={field} />
                 </>
               )}
@@ -151,7 +148,7 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
           <div>
             <div className="mb-2 flex items-center justify-between"><span className={h2}>{t("SHIP TO")}</span><Link href="/checkout" className="text-[12px] underline">{t("Edit")}</Link></div>
             <div className="flex flex-col gap-1 bg-[#f3f3f3] p-3 text-[13px] leading-snug">
-              <span>{shipping === "home" ? `${city}${district}${street}` : t("7-ELEVEN · store chosen on the payment page")}</span>
+              <span>{shipping === "home" ? addressLine(city, district, street) : t("7-ELEVEN · store chosen on the payment page")}</span>
               <span className="text-[#555]">{name} · {phone}</span>
             </div>
           </div>

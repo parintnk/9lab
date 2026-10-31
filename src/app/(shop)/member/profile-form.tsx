@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { authClient } from "@/lib/auth-client";
-import { TW_CITIES } from "@/lib/tw";
+import { isDistrictOf } from "@/lib/tw";
+import { CityDistrict } from "../_chrome/city-district";
 import { LegalLink, type Legal } from "../_chrome/legal-link";
 import { saveProfile, type SaveState } from "./actions";
 
@@ -26,6 +27,8 @@ export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {
   const router = useRouter();
   const [state, action, pending] = useActionState<SaveState, FormData>(saveProfile, null);
   const [by, bm, bd] = (me.birthday ?? "").split("-");
+  const [city, setCity] = useState(me.city ?? "");
+  const [district, setDistrict] = useState(me.city && me.district && isDistrictOf(me.city, me.district) ? me.district : ""); // older free-text districts start empty
   const [year, setYear] = useState(by ?? "");
   const [month, setMonth] = useState(bm ?? "");
   const [day, setDay] = useState(bd ?? "");
@@ -84,12 +87,7 @@ export function ProfileForm({ me, legal }: { me: Me; legal: Legal }) {
         <legend className={label}>{t("Address")}</legend>
         <select disabled className={select} aria-label={t("Country")}><option>{t("Taiwan")}</option></select>
         <div className="flex gap-2">
-          {/* key: React resets forms after an action, and selects don't pick up a new defaultValue otherwise */}
-          <select key={me.city ?? ""} name="city" defaultValue={me.city ?? ""} className={select} aria-label={t("City")}>
-            <option value="">{t("City / County")}</option>
-            {TW_CITIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
-          <input name="district" defaultValue={me.district ?? ""} placeholder={t("District")} maxLength={50} aria-label={t("District")} className={field} />
+          <CityDistrict city={city} district={district} className={select} onChange={(c, d) => { setCity(c); setDistrict(d); }} />
         </div>
         <input name="street" defaultValue={me.street ?? ""} placeholder={t("Street address")} maxLength={200} autoComplete="street-address" aria-label={t("Street address")} className={field} />
       </fieldset>

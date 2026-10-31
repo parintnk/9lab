@@ -14,7 +14,7 @@ import { toTwMobile } from "@/lib/phone";
 import { requireUser } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { nt, shippingFee } from "@/lib/shop";
-import { TW_CITIES } from "@/lib/tw";
+import { addressLine, isDistrictOf, TW_CITIES } from "@/lib/tw";
 
 const Contact = z.object({
   email: z.email().max(200),
@@ -24,7 +24,8 @@ const Contact = z.object({
 });
 const Ship = z.discriminatedUnion("shipping", [
   z.object({ shipping: z.literal("cvs_711") }), // store is picked on NewebPay's page
-  z.object({ shipping: z.literal("home"), city: z.enum(TW_CITIES), district: z.string().trim().min(1).max(50), street: z.string().trim().min(1).max(200) }),
+  z.object({ shipping: z.literal("home"), city: z.enum(TW_CITIES), district: z.string().trim().min(1).max(50), street: z.string().trim().min(1).max(200) })
+    .refine((v) => isDistrictOf(v.city, v.district)), // the district must belong to the city
 ]);
 const Invoice = z.discriminatedUnion("invoiceType", [
   z.object({ invoiceType: z.literal("member") }),
@@ -94,7 +95,7 @@ export async function placeOrder(_: PlaceState, form: FormData): Promise<PlaceSt
     const [o] = await tx.insert(order).values({
       number, userId: me.id, phone: me.phoneNumber!, email: c.data.email,
       shipping: s.data.shipping, recipientName: c.data.recipientName, recipientPhone: c.data.recipientPhone,
-      address: s.data.shipping === "home" ? `${s.data.city}${s.data.district}${s.data.street}` : null,
+      address: s.data.shipping === "home" ? addressLine(s.data.city, s.data.district, s.data.street) : null,
       subtotal, shippingFee: fee, discount, couponCode: owned?.coupon.code ?? null, total, paymentMethod: c.data.payment,
       invoiceType: inv.data.invoiceType,
       invoiceValue: "invoiceValue" in inv.data ? inv.data.invoiceValue : null,

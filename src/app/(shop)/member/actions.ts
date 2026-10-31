@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { requireUser } from "@/lib/session";
-import { TW_CITIES } from "@/lib/tw";
+import { isDistrictOf, TW_CITIES } from "@/lib/tw";
 
 const opt = (s: z.ZodString) => s.optional().transform((v) => v || null);
 
@@ -29,7 +29,8 @@ export async function saveProfile(_: SaveState, form: FormData): Promise<SaveSta
   const p = Profile.safeParse(Object.fromEntries(form));
   if (!p.success) return { error: "Please check the highlighted fields" };
   if (form.get("terms") !== "on") return { error: "Please accept the terms" };
-  const { newsOptIn, ...fields } = p.data;
+  const { newsOptIn, ...rest } = p.data;
+  const fields = { ...rest, district: rest.city && rest.district && isDistrictOf(rest.city, rest.district) ? rest.district : null }; // free text from before the dropdown is dropped
 
   await db.update(user).set({
     ...fields,

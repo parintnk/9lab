@@ -5,6 +5,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { db } from "@/db";
 import { cartItem } from "@/db/schema";
 import { priceLines } from "@/lib/cart-actions";
+import { isDistrictOf } from "@/lib/tw";
 import { getSettings } from "@/lib/settings";
 import { requireUser } from "@/lib/session";
 import { liveLegal } from "@/lib/content";
@@ -33,7 +34,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
           email: me.contactEmail ?? "",
           name: [me.lastName, me.firstName].filter(Boolean).join(" "),
           phone: (me.phoneNumber && parsePhoneNumberFromString(me.phoneNumber)?.formatNational()) ?? "",
-          city: me.city ?? "", district: me.district ?? "", street: me.street ?? "",
+          city: me.city ?? "", district: me.city && me.district && isDistrictOf(me.city, me.district) ? me.district : "", street: me.street ?? "",
           newsOptIn: !!me.newsOptIn, termsAccepted: !!me.termsAcceptedAt,
         }}
       />
