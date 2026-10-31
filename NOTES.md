@@ -141,6 +141,12 @@ npm test                      # node --test (unit test *.test.ts)
 - หลังร้านครบทั้ง 5 milestone แล้ว (login, Dashboard, ออเดอร์, สินค้า, หมวด, คูปอง, ตั้งค่า, เนื้อหา, หน้าเนื้อหา, หน้าแรก) · อีเมล/SMS แจ้งลูกค้า
 - Browsing history / Back in stock, LINE OA, i18n (EN/TH/繁中/简中)
 
+## ก่อนขึ้น production (เช็กลิสต์)
+`npm run build` ผ่านแล้ว (2026-10-31, ทำสำเนาไปบิลด์เพื่อไม่ชน dev server) · Docker/Caddy/backup มีไฟล์ครบ (`docker-compose.yml` profile `prod`, `Caddyfile`, `scripts/backup.sh`)
+- **ต้องให้ 9Lab/ผู้ให้บริการ:** โดเมน + DNS · NewebPay merchant จริง (MerchantID/HashKey/HashIV + ตั้ง NotifyURL/ReturnURL เป็นโดเมนจริง, `NEWEBPAY_GATEWAY` เป็น core.newebpay.com) · ผู้ให้บริการ SMS (prod ตอนนี้ throw) · เนื้อหา Terms/Privacy/About/FAQ/Shipping จริงแล้วเปลี่ยนหน้าเป็น Live · รูปสินค้าจริง · ตัดสินใจ 7-ELEVEN B2C/C2C · ใบกำกับภาษี ezPay · ตรวจคำแปล 繁中
+- **ตั้งค่าเอง:** `.env` (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`, `BETTER_AUTH_URL`, `DOMAIN`) · สร้างแอดมินจริง `npm run admin:create` (รหัสผ่าน dev `dev-admin-password-1` ห้ามใช้บน prod) · ลบข้อมูลทดสอบ (สินค้า "E2E Glow Serum", ออเดอร์/คูปองเดโม `9LDEMO*`) · ตั้ง cron สำรอง `scripts/backup.sh`
+- **ยังไม่ทำ:** อีเมล/SMS แจ้งลูกค้า, วิดีโอแบรนด์ (Mux — ต้องมีบัญชี), dropdown เขต (ต้องใช้รายการ ~370 เขตจากแหล่งทางการ), Notify me ส่งจริง, หน้าแอดมินดูคำขอ Notify me
+
 ## บันทึกรายรอบ
 - **2026-10-30** scaffold, auth OTP, member profile, สินค้า + ตะกร้า, ย้าย ECPay → NewebPay, checkout + notify, ศูนย์สมาชิก (favorites/orders), ตรวจโค้ด NewebPay กับคู่มือทางการ (Version 2.0 → 2.3, ลบ LoginType), แก้บั๊กตะกร้าเกินสต็อก
 - **2026-10-30 (รอบ 2)** ระบบคูปองครบ 4 ชนิด: schema `0005_coupons`, `evaluateCoupon` + test, wallet/redeem/claim, ตะกร้า + checkout, หน้า My coupon, seed · e2e ผ่าน (เกณฑ์ขั้นต่ำ, ของแถมตัดสต็อกตอนจ่าย, ใช้ซ้ำไม่ได้, ปลอม field coupon ถูกปฏิเสธ, FREESHIP เฉพาะ 7-ELEVEN) · เพิ่ม `NOTES.md` + กฎใน `CLAUDE.md`
