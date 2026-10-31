@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n/client";
 import { SearchIcon } from "./_chrome/icons";
 import { nt } from "@/lib/shop";
 import { Q_MAX, SUGGEST_MIN } from "@/lib/search-core";
@@ -9,6 +10,7 @@ import type { Suggestion } from "@/lib/catalog";
 
 // WF 2.4 · full-screen search: Popular searches before typing, suggestions after 2 characters.
 export function SearchOverlay({ popular }: { popular: string[] }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -43,18 +45,18 @@ export function SearchOverlay({ popular }: { popular: string[] }) {
 
   return (
     <>
-      <button type="button" aria-label="Search" onClick={() => setOpen(true)} className="grid size-10 place-items-center"><SearchIcon /></button>
+      <button type="button" aria-label={t("Search")} onClick={() => setOpen(true)} className="grid size-10 place-items-center"><SearchIcon /></button>
       {open && (
-        <div role="dialog" aria-modal="true" aria-label="Search" className="fixed inset-0 z-50 overflow-y-auto bg-white px-5 py-4">
+        <div role="dialog" aria-modal="true" aria-label={t("Search")} className="fixed inset-0 z-50 overflow-y-auto bg-white px-5 py-4">
           <div className="mx-auto max-w-xl">
             <form onSubmit={(e) => { e.preventDefault(); go(q); }} className="flex items-center gap-3">
-              <input autoFocus type="search" value={q} maxLength={Q_MAX} onChange={(e) => setQ(e.target.value)} placeholder="Search products"
+              <input autoFocus type="search" value={q} maxLength={Q_MAX} onChange={(e) => setQ(e.target.value)} placeholder={t("Search products")}
                 className="h-11 min-w-0 flex-1 rounded-full border border-neutral-300 px-4 text-sm outline-none focus:border-neutral-900" />
-              <button type="button" onClick={close} className="text-sm">Cancel</button>
+              <button type="button" onClick={close} className="text-sm">{t("Cancel")}</button>
             </form>
             {!typed && popular.length > 0 && (
               <section className="mt-6">
-                <h2 className="text-xs font-medium tracking-wide text-neutral-500 uppercase">Popular searches</h2>
+                <h2 className="text-xs font-medium tracking-wide text-neutral-500 uppercase">{t("Popular searches")}</h2>
                 <ul className="mt-2 flex flex-wrap gap-2 text-sm">
                   {popular.map((p) => <li key={p}><button type="button" onClick={() => go(p)} className="rounded-full border border-neutral-300 px-3 py-1.5">{p}</button></li>)}
                 </ul>
@@ -72,7 +74,7 @@ export function SearchOverlay({ popular }: { popular: string[] }) {
                     </Link>
                   </li>
                 ))}
-                <li className="py-3"><button type="button" onClick={() => go(q)} className="text-sm underline">See all results for “{q.trim()}”</button></li>
+                <li className="py-3"><button type="button" onClick={() => go(q)} className="text-sm underline">{t("See all results for “{q}”", { q: q.trim() })}</button></li>
               </ul>
             )}
           </div>
