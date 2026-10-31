@@ -106,6 +106,9 @@ npm test                      # node --test (unit test *.test.ts)
 - เลือกวิธีจ่ายบนหน้าเรา แล้วเปิดแค่ flag นั้น: CREDIT / LINEPAY / APPLEPAY (เฉพาะ Safari) / VACC (ATM, ExpireDate = พรุ่งนี้) · บัตรกรอกบนหน้า NewebPay เท่านั้น
 - 7-ELEVEN: `CVSCOM=1` (取貨不付款, ≤ NT$20,000) ลูกค้าเลือกสาขาบนหน้า NewebPay → สาขากลับมาใน notify
 - คู่มือขนส่ง (NDNS 1.0.0): แผนที่สาขา, สร้างใบส่ง, พิมพ์ใบปะหน้า, ติดตาม, แจ้งสถานะอัตโนมัติ — **มีแค่ร้านสะดวกซื้อ ไม่มีส่งบ้าน**
+- **เอกสารครบทุกชุด:** `../docs/newebpay-all/` (65 ไฟล์ จาก download_api เมื่อ 2026-10-31, สรุปที่ `README.md`/`INDEX.md`) · คู่มือ MPG กับขนส่งที่ใช้อยู่ตรงกับฉบับล่าสุดทุกไบต์
+- **ขนส่ง (NDNS 1.0.0) สรุป:** C2C ร้านถึงร้าน = 7-11/FamilyMart/Hi-Life/OK mart (ไม่ต้องรออนุมัติ) · B2C ฝากคลัง = 7-11 เท่านั้น (ต้องขอเปิด + ทดสอบ) · ค่าส่งหักจาก **預付費用** (ยอดหมด = สร้างใบส่งไม่ได้, 1114) · ออเดอร์ละ ≤ NT$20,000 · API: storeMap / createShipment / getShipmentNo / printLabel / queryShipment / modifyShipment / trace + push สถานะ · ยังไม่ได้ต่อ API ขนส่ง (ตอนนี้เลือกสาขาบนหน้า NewebPay)
+- **ใบกำกับภาษี = ezPay電子發票 (บริการของ NewebPay แต่สมัครแยก):** คู่มือ P2G_INVI_1.1.8 ใน `../docs/ezpay-invoice/` (README สรุป) · บัญชี + Hash Key/IV แยกจาก MPG · host ในคู่มือยังเป็น `pay2go.com` (ถาม ezPay ว่ายังใช้ได้) · ผูกกับการจ่ายด้วย `TransNum` · ตอนนี้ออเดอร์เก็บตัวเลือกใบกำกับ (บาร์โค้ด/เลขภาษี/บริจาค/載具) แต่ **ยังไม่ออกใบจริง**
 - ทดสอบ e2e แบบจำลอง: ดัก POST ไป ccore แล้วยิง notify/return ปลอมด้วยคีย์ใน `.env` (คีย์ dev ตอนนี้เป็นค่าสุ่ม)
 
 ## สถานะ
@@ -143,7 +146,7 @@ npm test                      # node --test (unit test *.test.ts)
 
 ## ก่อนขึ้น production (เช็กลิสต์)
 `npm run build` ผ่านแล้ว (2026-10-31, ทำสำเนาไปบิลด์เพื่อไม่ชน dev server) · Docker/Caddy/backup มีไฟล์ครบ (`docker-compose.yml` profile `prod`, `Caddyfile`, `scripts/backup.sh`)
-- **ต้องให้ 9Lab/ผู้ให้บริการ:** โดเมน + DNS · NewebPay merchant จริง (MerchantID/HashKey/HashIV + ตั้ง NotifyURL/ReturnURL เป็นโดเมนจริง, `NEWEBPAY_GATEWAY` เป็น core.newebpay.com) · ผู้ให้บริการ SMS (prod ตอนนี้ throw) · เนื้อหา Terms/Privacy/About/FAQ/Shipping จริงแล้วเปลี่ยนหน้าเป็น Live · รูปสินค้าจริง · ตัดสินใจ 7-ELEVEN B2C/C2C · ใบกำกับภาษี ezPay · ตรวจคำแปล 繁中
+- **ต้องให้ 9Lab/ผู้ให้บริการ:** โดเมน + DNS · NewebPay merchant จริง (MerchantID/HashKey/HashIV + ตั้ง NotifyURL/ReturnURL เป็นโดเมนจริง, `NEWEBPAY_GATEWAY` เป็น core.newebpay.com) · ผู้ให้บริการ SMS (prod ตอนนี้ throw) · เนื้อหา Terms/Privacy/About/FAQ/Shipping จริงแล้วเปลี่ยนหน้าเป็น Live · รูปสินค้าจริง · ตัดสินใจ 7-ELEVEN B2C/C2C (+ เติม 預付費用 ถ้าใช้ API ขนส่ง) · สมัคร ezPay e-invoice (บัญชี, เลขภาษี, เลขลำดับใบกำกับ, Hash Key/IV) + ถามนักบัญชีเรื่องแบ่งยอดขาย/ภาษีเมื่อมีคูปอง แต้ม ค่าส่ง · ตรวจคำแปล 繁中
 - **ตั้งค่าเอง:** `.env` (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`, `BETTER_AUTH_URL`, `DOMAIN`) · สร้างแอดมินจริง `npm run admin:create` (รหัสผ่าน dev `dev-admin-password-1` ห้ามใช้บน prod) · ลบข้อมูลทดสอบ (ออเดอร์/คูปองเดโม `9LDEMO*`) · ตั้ง cron สำรอง `scripts/backup.sh`
 - **ยังไม่ทำ:** อีเมล/SMS แจ้งลูกค้า, วิดีโอแบรนด์ (Mux — ต้องมีบัญชี), dropdown เขต (ต้องใช้รายการ ~370 เขตจากแหล่งทางการ), Notify me ส่งจริง
 
