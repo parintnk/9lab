@@ -8,7 +8,7 @@ import { UserIcon } from "./icons";
 import type { NavItem } from "@/lib/content";
 
 // WF 3.1: tap the member icon → "Hi, name · tier · N points" + the menu items (the admin edits them) + Sign out.
-export function AccountMenu({ member, items }: { member: { name: string; tier: string; points: number } | null; items: NavItem[] }) {
+export function AccountMenu({ member, items }: { member: { name: string; tier: string; points: number; coupons: number } | null; items: NavItem[] }) {
   const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -34,7 +34,7 @@ export function AccountMenu({ member, items }: { member: { name: string; tier: s
           </p>
           <ul className="border-t border-neutral-200">
             {items.map((l) => (
-              <li key={l.id}><Link href={l.href} onClick={() => setOpen(false)} className="block px-4 py-3.5 hover:bg-neutral-50">{l.label}</Link></li>
+              <li key={l.id}><Link href={l.href} onClick={() => setOpen(false)} className="flex items-center justify-between px-4 py-3.5 hover:bg-neutral-50">{l.label}{l.href === "/member/coupons" && member.coupons > 0 && <span className="grid size-5 place-items-center rounded-full bg-neutral-900 text-[11px] text-white">{member.coupons}</span>}</Link></li>
             ))}
           </ul>
           <button type="button" className="block w-full border-t border-neutral-200 px-4 py-3.5 text-left text-neutral-500 hover:bg-neutral-50"

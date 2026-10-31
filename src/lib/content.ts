@@ -1,7 +1,7 @@
-import { and, asc, eq, inArray, sum } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, or, sum } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
-import { navLink, page, pointsLedger } from "@/db/schema";
+import { coupon, navLink, page, pointsLedger, userCoupon } from "@/db/schema";
 import { visibleLinks } from "./content-core";
 
 export type NavItem = { id: number; label: string; href: string };
@@ -20,6 +20,13 @@ export const getChrome = cache(async () => {
 export async function pointsOf(userId: string): Promise<number> {
   const [{ n }] = await db.select({ n: sum(pointsLedger.delta).mapWith(Number) }).from(pointsLedger).where(and(eq(pointsLedger.userId, userId)));
   return n ?? 0;
+}
+
+/** Coupons in the wallet that can still be used (the badge in the member menu). */
+export async function usableCoupons(userId: string): Promise<number> {
+  const [{ n }] = await db.select({ n: count() }).from(userCoupon).innerJoin(coupon, eq(coupon.id, userCoupon.couponId))
+    .where(and(eq(userCoupon.userId, userId), isNull(userCoupon.usedAt), eq(coupon.active, true), or(isNull(coupon.endsAt), gt(coupon.endsAt, new Date()))));
+  return n;
 }
 
 /** Which legal pages are switched on, so sign-up/checkout only link to pages that exist. */

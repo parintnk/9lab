@@ -5,7 +5,7 @@ import Link from "next/link";
 import { db } from "@/db";
 import { category } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { getChrome, pointsOf } from "@/lib/content";
+import { getChrome, pointsOf, usableCoupons } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { I18nProvider } from "@/i18n/client";
 import { HTML_LANG } from "@/i18n/locales";
@@ -34,7 +34,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
   ]);
   const [locale, t] = await Promise.all([getLocale(), getT()]);
   const user = session?.user;
-  const member = user ? { name: user.firstName || "there", tier: user.tier ?? "member", points: await pointsOf(user.id) } : null;
+  const member = user ? { name: user.firstName || "there", tier: user.tier ?? "member", points: await pointsOf(user.id), coupons: await usableCoupons(user.id) } : null;
   return (
     <div lang={HTML_LANG[locale]} className={`${plexMono.variable} flex min-h-screen flex-col text-neutral-900`} style={{ fontFamily: `${plex.style.fontFamily}, ${CJK[locale]}sans-serif` }}>
       <I18nProvider locale={locale} dict={dictFor(locale)}>
