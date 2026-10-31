@@ -46,3 +46,4 @@ uploads/
 i18n-missing.json
 e2e/out/
 newebpay-record/
+.mock-newebpay-state.json

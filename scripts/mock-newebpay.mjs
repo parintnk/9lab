@@ -2,16 +2,20 @@
 //   npm run mock:newebpay          (port 3198; needs .env for the NEWEBPAY_* keys; see docs/DEMO-sandbox.md)
 // It follows OUR READING of the manuals (docs/newebpay-all, docs/ezpay-invoice), not NewebPay's real output. Samples carry a SAMPLE watermark.
 import { createCipheriv, createDecipheriv, createHash, randomInt } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { consolePage, invoicePage, labelPage, mpgPage, pickerPage, STORES } from "./mock-newebpay-pages.mjs";
 
 export const INVOICE = { merchantId: "3622183", key: "abcdefghijklmnopqrstuvwxyzabcdef", iv: "1234567891234567" }; // the sandbox's own ezPay account
 const E = (name) => process.env[name];
 
-export function createMock({ port = 3198, shopUrl = process.env.SHOP_URL ?? "http://localhost:3000", strictPayments = false, quiet = false } = {}) {
+export function createMock({ port = 3198, shopUrl = process.env.SHOP_URL ?? "http://localhost:3000", strictPayments = false, quiet = false, persist = null } = {}) {
   const nw = () => ({ key: E("NEWEBPAY_HASH_KEY"), iv: E("NEWEBPAY_HASH_IV"), mid: E("NEWEBPAY_MERCHANT_ID") });
   const state = { payments: new Map(), shipments: new Map(), invoices: new Map(), calls: [], modes: { prepaid: false, rejectNext: false, badhash: false, slowMs: 0, invoiceError: false, badcheck: false }, log: [] };
-  const note = (s) => { state.log.unshift(`${new Date().toLocaleTimeString("en-GB")} ${s}`); state.log.length = Math.min(state.log.length, 30); if (!quiet) console.log("[mock]", s); };
+  // With `persist` (a file path) payments, shipments and invoices survive a restart of the sandbox.
+  const save = () => { if (persist) try { writeFileSync(persist, JSON.stringify({ payments: [...state.payments], shipments: [...state.shipments], invoices: [...state.invoices] })); } catch { /* demo tool: ignore */ } };
+  if (persist && existsSync(persist)) try { const j = JSON.parse(readFileSync(persist, "utf8")); state.payments = new Map(j.payments); state.shipments = new Map(j.shipments); state.invoices = new Map(j.invoices); } catch { /* start empty */ }
+  const note = (s) => { save(); state.log.unshift(`${new Date().toLocaleTimeString("en-GB")} ${s}`); state.log.length = Math.min(state.log.length, 30); if (!quiet) console.log("[mock]", s); };
 
   const aes = (text, k) => { const c = createCipheriv("aes-256-cbc", k.key, k.iv); return c.update(text, "utf8", "hex") + c.final("hex"); };
   const unaes = (hex, k) => { const d = createDecipheriv("aes-256-cbc", k.key, k.iv); return d.update(hex, "hex", "utf8") + d.final("utf8"); };
@@ -145,6 +149,7 @@ export function createMock({ port = 3198, shopUrl = process.env.SHOP_URL ?? "htt
           if (!Array.isArray(list) || list.length > 10) return lgsReply(res, "2105", "At most 10");
           const SUCCESS = [], ERROR = [];
           for (const o of list) { const s = state.shipments.get(o); if (!s) { ERROR.push({ MerchantOrderNo: o, ErrorCode: "1109" }); continue; } s.lgsNo ??= `C2C${randomInt(1e8, 1e9)}`; s.printNo ??= String(randomInt(1e9, 1e10)); SUCCESS.push({ MerchantOrderNo: o, LgsNo: s.lgsNo, StorePrintNo: s.printNo, ShipType: s.shipType, LgsType: s.lgsType, ErrorCode: "SUCCESS" }); }
+          save(); // the shipping numbers just handed out
           return lgsReply(res, "SUCCESS", "ok", { SUCCESS, ERROR });
         }
         if (url.pathname === "/API/Logistic/printLabel" && req.method === "POST") {
@@ -173,7 +178,7 @@ export function createMock({ port = 3198, shopUrl = process.env.SHOP_URL ?? "htt
 // CLI
 if (import.meta.url === `file://${process.argv[1]}`) {
   try { process.loadEnvFile(new URL("../.env", import.meta.url).pathname); } catch { /* keys may be in the environment */ }
-  const m = createMock({ port: Number(process.env.MOCK_PORT ?? 3198) });
+  const m = createMock({ port: Number(process.env.MOCK_PORT ?? 3198), persist: new URL("../.mock-newebpay-state.json", import.meta.url).pathname });
   await m.listen();
   console.log(`NewebPay sandbox: http://localhost:${process.env.MOCK_PORT ?? 3198}/   (shop: ${process.env.SHOP_URL ?? "http://localhost:3000"})`);
 }

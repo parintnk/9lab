@@ -23,6 +23,8 @@ The sandbox is a stand-in for NewebPay's payment page, its logistics API and ezP
 | 9 | Sandbox console: press **2 Store received**, **5 Arrived at store**, **6 Picked up** | The order moves to Shipping, Arrived, Picked up on its own (shop and admin) |
 | 10 | Console: press **11 Pickup store closed** | Red "Parcel problem" flag on the order and a dashboard alert |
 
+The sandbox keeps its payments, shipments and invoices in `.mock-newebpay-state.json` (git-ignored), so a restart does not lose them. Delete that file for a clean slate.
+
 ## Console switches (to see the error paths)
 * **Prepaid balance empty (1114):** the next paid order gets no shipment; the admin shows the error and a dashboard alert; top up (switch off) and press *Create shipment*.
 * **Reject the next logistics request (4103):** one request fails as if the keys were wrong.
