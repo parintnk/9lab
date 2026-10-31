@@ -12,6 +12,13 @@ export const DYNAMIC = [
   // shipping / invoice / payment labels (lib/shop.ts, checkout-form, order page)
   "7-ELEVEN store pickup", "Home delivery", "Member carrier", "Mobile barcode", "Company Tax ID", "Donate",
   "Credit card", "LINE Pay", "Apple Pay", "ATM transfer · pay within 24 hrs", "ATM transfer",
+  // member tabs, coupon tabs/filters, order statuses and steps
+  "Profile", "My favorite", "Browsing history", "Back in stock", "My coupon", "Orders",
+  "Unclaimed", "Claimed", "History", "All", "Discount", "Free shipping", "Gift",
+  "Awaiting payment", "Ordered", "Preparing", "In transit", "Arrived", "Picked up", "Cancelled", "Returned", "Delivered",
+  "Male", "Female", "Prefer not to say",
+  // order messages (lib/order-admin.ts)
+  "Order not found", "This order can't be cancelled online. Please contact us on LINE.", "This order can't be returned online. Please contact us on LINE.",
   // coupon + checkout messages (lib/coupons.ts, member/coupons/actions.ts, checkout/actions.ts)
   "Enter a coupon code", "Invalid coupon", "Sign in first", "Sign in to use a coupon", "This code isn't valid or has expired",
   "This coupon can't be claimed any more", "This coupon can't be used", "This coupon has expired", "This coupon isn't in your wallet or was already used",
