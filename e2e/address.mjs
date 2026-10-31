@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { execSync } from "node:child_process";
 const sql = (q) => execSync(`docker exec -i $(docker ps -qf name=db) psql -U app -tA`, { input: q }).toString().trim();
-const B = "http://localhost:3000"; let pass = 0, fail = 0;
+const B = (process.env.E2E_BASE ?? "http://localhost:3000"); let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 const ME = `(select id from "user" where phone_number='+886987654321')`;
 sql(`delete from rate_limit; delete from sms_log; delete from cart_item where user_id=${ME}; delete from "order" where number like '9LADR%'`);

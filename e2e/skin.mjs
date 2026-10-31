@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { execSync } from "node:child_process";
 const sql = (q) => execSync(`docker exec -i $(docker ps -qf name=db) psql -U app -tA`, { input: q }).toString().trim();
-const B = "http://localhost:3000"; let pass = 0, fail = 0;
+const B = (process.env.E2E_BASE ?? "http://localhost:3000"); let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("FAIL:", m)); };
 const names = async (p) => (await p.locator("ul li span.text-pretty").allTextContents()).map((s) => s.trim());
 sql("update product set skin_types='{oily,sensitive}' where slug='niacinamide-10-clarifying-serum'; update product set skin_types='{dry}' where slug='ceramide-barrier-repair-cream'");

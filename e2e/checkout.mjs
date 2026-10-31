@@ -5,7 +5,7 @@ const W = process.cwd();
 process.loadEnvFile(W + "/.env");
 const { sha, open } = await import(W + "/src/lib/newebpay.ts");
 const sql = (q) => execSync(`docker exec -i $(docker ps -qf name=db) psql -U app -tA`, { input: q }).toString().trim();
-const B = "http://localhost:3000";
+const B = (process.env.E2E_BASE ?? "http://localhost:3000");
 
 sql("delete from sms_log where phone='+886987654321'");
 const b = await chromium.launch();

@@ -5,7 +5,7 @@ const W = process.cwd();
 process.loadEnvFile(W + "/.env");
 const { sha } = await import(W + "/src/lib/newebpay.ts");
 const sql = (q) => execSync(`docker exec -i $(docker ps -qf name=db) psql -U app -tA`, { input: q }).toString().trim();
-const B = "http://localhost:3000", K = process.env.NEWEBPAY_HASH_KEY, IV = process.env.NEWEBPAY_HASH_IV;
+const B = (process.env.E2E_BASE ?? "http://localhost:3000"), K = process.env.NEWEBPAY_HASH_KEY, IV = process.env.NEWEBPAY_HASH_IV;
 const ME = `(select id from "user" where phone_number='+886987654321')`;
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("FAIL:", m)); };

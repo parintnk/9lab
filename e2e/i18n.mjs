@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-const B = "http://localhost:3000";
+const B = (process.env.E2E_BASE ?? "http://localhost:3000");
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("FAIL:", m)); };
 const b = await chromium.launch();
