@@ -2,6 +2,7 @@
 import { lineTotal, orderRows } from "@/lib/addon-core";
 import { randomInt } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -9,6 +10,8 @@ import { cartItem, order, orderItem, user, userCoupon } from "@/db/schema";
 import { priceLines } from "@/lib/cart-actions";
 import { findUnused, giftInfo } from "@/lib/coupon-db";
 import { evaluateCoupon, normalizeCode } from "@/lib/coupons";
+import { logisticsOn } from "@/lib/logistics";
+import { CVS_MAX, STORE_COOKIE, verifyStore } from "@/lib/logistics-core";
 import { MPG_VERSION, mpgForm } from "@/lib/newebpay";
 import { toTwMobile } from "@/lib/phone";
 import { requireUser } from "@/lib/session";
@@ -89,13 +92,18 @@ export async function placeOrder(_: PlaceState, form: FormData): Promise<PlaceSt
     refresh();
     return { error: `Prices changed while you were checking out. The total is now ${nt(total)}. Please review and place the order again.` };
   }
+  if (s.data.shipping === "cvs_711" && total > CVS_MAX) return { error: `Store pickup is limited to ${nt(CVS_MAX)} per order. Choose home delivery or split the order.` };
+  // Store picker on: the store comes from the signed cookie set by /api/newebpay/store, never from the form.
+  const store = s.data.shipping === "cvs_711" && logisticsOn() ? verifyStore((await cookies()).get(STORE_COOKIE)?.value, process.env.BETTER_AUTH_SECRET!) : null;
+  if (s.data.shipping === "cvs_711" && logisticsOn() && !store) return { error: "Please choose your pickup store first." };
   const number = `9L${taipeiDate(new Date())}${randomInt(10000, 100000)}`; // unique index rejects the rare clash
 
   try { await db.transaction(async (tx) => {
     const [o] = await tx.insert(order).values({
       number, userId: me.id, phone: me.phoneNumber!, email: c.data.email,
       shipping: s.data.shipping, recipientName: c.data.recipientName, recipientPhone: c.data.recipientPhone,
-      address: s.data.shipping === "home" ? addressLine(s.data.city, s.data.district, s.data.street) : null,
+      address: s.data.shipping === "home" ? addressLine(s.data.city, s.data.district, s.data.street) : store?.addr ?? null,
+      storeId: store?.id ?? null, storeName: store?.name ?? null,
       subtotal, shippingFee: fee, discount, couponCode: owned?.coupon.code ?? null, total, paymentMethod: c.data.payment,
       invoiceType: inv.data.invoiceType,
       invoiceValue: "invoiceValue" in inv.data ? inv.data.invoiceValue : null,
@@ -115,12 +123,14 @@ export async function placeOrder(_: PlaceState, form: FormData): Promise<PlaceSt
       newsOptIn: form.get("newsOptIn") === "on" || me.newsOptIn,
       termsAcceptedAt: me.termsAcceptedAt ?? new Date(),
       contactEmail: me.contactEmail ?? c.data.email,
+      ...(store && !me.defaultStoreId && { defaultStoreId: store.id, defaultStoreName: store.name }), // first pickup store becomes the default
     }).where(eq(user.id, me.id));
   }); } catch (e) {
     if (e instanceof Error && e.message === "coupon taken") return { error: "That coupon was just used. Remove it and try again." };
     throw e;
   }
 
+  if (store) (await cookies()).delete(STORE_COOKIE);
   const base = process.env.BETTER_AUTH_URL;
   const tomorrow = new Date(Date.now() + 86_400_000);
   return {
@@ -133,7 +143,7 @@ export async function placeOrder(_: PlaceState, form: FormData): Promise<PlaceSt
       ...(c.data.payment === "VACC" && { ExpireDate: `20${taipeiDate(tomorrow)}` }), // ATM: pay within ~24h
       // 7-ELEVEN pickup, prepaid (取貨不付款, orders ≤ NT$20,000). LgsType unset = B2C 大宗寄倉 if enabled in the
       // back office, else C2C 店到店 (C2C also offers FamilyMart / Hi-Life / OK). ponytail: pin once 9Lab picks one.
-      ...(s.data.shipping === "cvs_711" && { CVSCOM: 1 }),
+      ...(s.data.shipping === "cvs_711" && !logisticsOn() && { CVSCOM: 1 }), // store picker on: the store is already chosen
     }),
   };
 }

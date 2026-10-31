@@ -37,7 +37,7 @@ await p.evaluate(() => { const s = document.querySelector("select[name=district]
 await p.click("button:has-text('Continue')"); await p.waitForURL(/step=info/); await p.fill("#email", "mei@example.com"); await p.check("[name=terms]");
 await p.click("button:has-text('Place order')"); await p.waitForTimeout(2000);
 ok((await p.locator("text=fake NewebPay").count()) === 0, "mismatched district is not accepted");
-ok(sql(`select count(*) from "order" where user_id=${ME} and created_at > now() - interval '2 minutes'`) === "0", "no order created for the forged address");
+ok(sql(`select count(*) from "order" where user_id=${ME} and shipping='home' and created_at > now() - interval '2 minutes'`) === "0", "no order created for the forged address");
 // now the real choice
 await p.goto(B + "/checkout"); await p.waitForTimeout(1200);
 await p.click("text=Home delivery"); await p.fill("#recipientName", "Chen Mei-Ling");

@@ -38,6 +38,18 @@ export function open(tradeInfo: string, tradeSha: string, k = envKeys()): MpgRes
   return r;
 }
 
+/** AES-256-CBC hex → text (the logistics API answers with the same encryption as MPG). */
+export function decryptHex(hex: string, k = envKeys()) {
+  const d = createDecipheriv("aes-256-cbc", k.key, k.iv);
+  return d.update(hex, "hex", "utf8") + d.final("utf8");
+}
+
+/** Constant-time check of a HashData / TradeSha value. */
+export function hashOk(encrypted: string, given: string, k = envKeys()) {
+  const a = Buffer.from(sha(encrypted, k)), b = Buffer.from(given);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /** Form fields the browser POSTs to the MPG gateway. */
 export function mpgForm(params: Record<string, string | number>, k = envKeys()) {
   const TradeInfo = encrypt(params, k);

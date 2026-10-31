@@ -1,0 +1,93 @@
+// 7-ELEVEN store picker e2e (logistics phase 1): second dev server (:3100, NEWEBPAY_LOGISTICS=1) + a mock NewebPay store map (:3198).
+import { execSync, spawn } from "node:child_process";
+import { createCipheriv, createDecipheriv } from "node:crypto";
+import http from "node:http";
+import { cpSync, mkdirSync, openSync, rmSync } from "node:fs";
+import { chromium } from "playwright";
+const W = process.cwd(); process.loadEnvFile(W + "/.env");
+const { sha } = await import(W + "/src/lib/newebpay.ts");
+const sql = (q) => execSync(`docker exec -i $(docker ps -qf name=db) psql -U app -tA`, { input: q }).toString().trim();
+const K = process.env.NEWEBPAY_HASH_KEY, IV = process.env.NEWEBPAY_HASH_IV;
+let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
+const enc = (o) => { const c = createCipheriv("aes-256-cbc", K, IV); return c.update(JSON.stringify(o), "utf8", "hex") + c.final("hex"); };
+const dec = (h) => { const d = createDecipheriv("aes-256-cbc", K, IV); return Object.fromEntries(new URLSearchParams(d.update(h, "hex", "utf8") + d.final("utf8"))); };
+
+// mock store map: shows nothing, immediately posts the chosen store back to ReturnURL (what NewebPay's map page does after the click)
+let lastReq = null;
+const mock = http.createServer((req, res) => {
+  let b = ""; req.on("data", (d) => (b += d)); req.on("end", () => {
+    const p = new URLSearchParams(b); lastReq = { fields: Object.fromEntries(p), plain: dec(p.get("EncryptData_")) };
+    const e = enc({ LgsType: "C2C", ShipType: "1", MerchantOrderNo: lastReq.plain.MerchantOrderNo, StoreName: "Zhongxiao Test Store", StoreTel: "02-2345-6789", StoreAddr: "Taipei City Zhongzheng Dist. Zhongxiao E. Rd. 1", StoreID: "131386", ExtraData: "" });
+    res.setHeader("content-type", "text/html");
+    res.end(`<form id=f method=post action="${lastReq.plain.ReturnURL}"><input name=Status value=SUCCESS><input name=Message value=ok><input name=EncryptData value="${e}"><input name=HashData value="${sha(e)}"><input name=UID value="${process.env.NEWEBPAY_MERCHANT_ID}"><input name=Version value=1.0></form><script>f.submit()</script>`);
+  });
+}).listen(3198);
+
+const D = W + "/../.e2e-copy";
+rmSync(D, { recursive: true, force: true }); mkdirSync(D, { recursive: true });
+for (const x of ["src", "public", "drizzle", "package.json", "next.config.ts", "tsconfig.json", "postcss.config.mjs", "components.json", ".env"]) cpSync(`${W}/${x}`, `${D}/${x}`, { recursive: true });
+execSync(`cp -al "${W}/node_modules" "${D}/node_modules"`, { stdio: "ignore" }); mkdirSync(D + "/uploads", { recursive: true });
+const srv = spawn("npx", ["next", "dev", "-p", "3100"], { cwd: D, env: { ...process.env, BETTER_AUTH_URL: "http://localhost:3100", NEWEBPAY_LOGISTICS: "1", NEWEBPAY_LOGISTICS_URL: "http://localhost:3198/API/Logistic" }, stdio: ["ignore", openSync(process.env.E2E_LOG ?? "/dev/null", "w"), openSync(process.env.E2E_LOG ?? "/dev/null", "a")] });
+const ME = `(select id from "user" where phone_number='+886987654321')`;
+const done = async (b) => { await b?.close(); srv.kill("SIGTERM"); mock.close(); rmSync(D, { recursive: true, force: true });
+  sql(`delete from user_coupon where order_id in (select id from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'); delete from order_item where order_id in (select id from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'); delete from "order" where user_id=${ME} and created_at > now() - interval '30 minutes'; delete from cart_item where user_id=${ME}; update "user" set default_store_id=null, default_store_name=null where phone_number='+886987654321'`);
+  console.log(`pass ${pass} fail ${fail}`); process.exit(fail ? 1 : 0); };
+process.on("uncaughtException", (e) => { console.log("CRASH:", String(e.message).split("\n")[0]); done(); }); // never leave the second server running
+for (let i = 0; i < 90; i++) { try { if ((await fetch("http://localhost:3100/login")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 1000)); }
+
+sql(`delete from rate_limit; delete from sms_log; delete from cart_item where user_id=${ME}; update "user" set default_store_id=null, default_store_name=null where phone_number='+886987654321'`);
+const b = await chromium.launch(); const errs = [];
+const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on("pageerror", (e) => errs.push(e.message));
+let gw = null;
+await p.route("https://ccore.newebpay.com/**", (r) => { gw = new URLSearchParams(r.request().postData()); r.fulfill({ body: "<h1>fake NewebPay</h1>", contentType: "text/html" }); });
+const B = "http://localhost:3100";
+await p.goto(B + "/login"); await p.waitForTimeout(800); await p.fill("#phone", "0987 654 321"); await p.click("text=Continue"); await p.waitForSelector("#code"); await p.waitForTimeout(300);
+await p.fill("#code", sql("select split_part(value, chr(58), 1) from verification order by created_at desc limit 1")); await p.click("text=Verify"); await p.waitForURL((u) => u.pathname !== "/login");
+const addCream = async () => { await p.goto(`${B}/products/ceramide-barrier-repair-cream`); await p.click("button:has-text('30 ml')"); await p.click("text=ADD TO CART"); await p.click("[aria-label=Close]"); await p.waitForTimeout(500); };
+await addCream(); await p.goto(B + "/checkout"); await p.waitForTimeout(1200);
+
+await p.click("text=7-ELEVEN store pickup"); await p.fill("#recipientName", "Chen Mei-Ling");
+ok((await p.textContent("main")).includes("not selected"), "strip says not selected");
+if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/store-1.png` });
+ok(await p.locator("button:has-text('Continue')").isDisabled(), "Continue disabled without a store");
+await p.click("text=Choose store →"); await p.waitForURL(`${B}/checkout`, { timeout: 15000 }); await p.waitForTimeout(1200);
+ok(lastReq?.plain.LgsType === "C2C" && lastReq?.plain.ShipType === "1" && lastReq?.plain.ReturnURL === `${B}/api/newebpay/store`, "store map request fields: " + JSON.stringify(lastReq?.plain));
+ok(lastReq?.fields.UID_ === process.env.NEWEBPAY_MERCHANT_ID && lastReq?.fields.HashData_ === sha(lastReq?.fields.EncryptData_), "UID and hash on the request");
+ok((await p.textContent("main")).includes("Zhongxiao Test Store #131386"), "strip shows the chosen store");
+if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/store-2.png` });
+ok((await p.inputValue("#recipientName")) === "Chen Mei-Ling", "typed name restored after the trip");
+ok(await p.locator("button:has-text('Continue')").isEnabled(), "Continue enabled with a store");
+
+// tampered cookie → store forgotten
+const ck = (await p.context().cookies()).find((c) => c.name === "9lab_store");
+ok(!!ck && ck.httpOnly, "signed store cookie, HttpOnly");
+await p.context().addCookies([{ ...ck, value: ck.value.replace(/.$/, ck.value.endsWith("A") ? "B" : "A") }]); await p.reload(); await p.waitForTimeout(800);
+await p.click("text=7-ELEVEN store pickup").catch(() => {}); await p.waitForTimeout(300);
+ok((await p.textContent("main")).includes("not selected"), "tampered cookie is ignored");
+await p.context().addCookies([ck]); // restore the real one
+
+// forged return (wrong hash) → no store
+const r = await fetch(`${B}/api/newebpay/store`, { method: "POST", redirect: "manual", body: new URLSearchParams({ Status: "SUCCESS", EncryptData: enc({ StoreID: "1", StoreName: "Evil" }), HashData: "0".repeat(64) }) });
+ok(r.status === 303 && r.headers.get("location")?.includes("store=failed") && !r.headers.get("set-cookie"), "forged return rejected: " + r.status + " " + r.headers.get("location"));
+
+// place the order: store comes from the cookie, payment request has no CVSCOM
+await p.goto(B + "/checkout"); await p.waitForTimeout(1200); await p.click("text=7-ELEVEN store pickup"); await p.fill("#recipientName", "Chen Mei-Ling");
+await p.click("button:has-text('Continue')"); await p.waitForURL(/step=info/); await p.fill("#email", "mei@example.com"); await p.check("[name=terms]");
+await p.click("button:has-text('Place order')"); await p.waitForSelector("text=fake NewebPay");
+const row = sql(`select store_id||'|'||store_name||'|'||address from "order" where user_id=${ME} order by id desc limit 1`);
+ok(row === "131386|Zhongxiao Test Store|Taipei City Zhongzheng Dist. Zhongxiao E. Rd. 1", "order has the store: " + row);
+const mpg = (() => { const d = createDecipheriv("aes-256-cbc", K, IV); return Object.fromEntries(new URLSearchParams(d.update(gw.get("TradeInfo"), "hex", "utf8") + d.final("utf8"))); })();
+ok(!("CVSCOM" in mpg), "payment request has no CVSCOM when the picker is on");
+ok(sql(`select default_store_name from "user" where phone_number='+886987654321'`) === "Zhongxiao Test Store", "first store saved as the member's default");
+await p.goto(B + "/checkout"); await p.waitForTimeout(800); await p.click("text=7-ELEVEN store pickup").catch(() => {});
+ok((await p.textContent("main")).includes("not selected"), "cookie cleared after the order");
+
+// cap: more than NT$20,000 of goods with store pickup is blocked
+sql(`delete from cart_item where user_id=${ME}; insert into cart_item(user_id, variant_id, qty) select ${ME}, v.id, least(v.stock, 99) from variant v where v.stock > 0 and v.price * least(v.stock, 99) >= 5000 order by v.id limit 6`);
+const total = +sql(`select sum(v.price*c.qty) from cart_item c join variant v on v.id=c.variant_id where c.user_id=${ME}`);
+await p.goto(B + "/checkout"); await p.waitForTimeout(1500);
+if (!(await p.locator("text=7-ELEVEN store pickup").count())) console.log("DEBUG url:", p.url(), "|", (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 400));
+await p.click("text=7-ELEVEN store pickup");
+ok(total > 20000 ? (await p.textContent("main")).includes("limited to") && (await p.locator("button:has-text('Continue')").isDisabled()) : true, `over NT$20,000 (cart ${total}) is blocked`);
+await p.click("text=Home delivery"); ok(!(await p.textContent("main")).includes("limited to"), "home delivery has no cap");
+console.log("errors:", errs); await done(b);

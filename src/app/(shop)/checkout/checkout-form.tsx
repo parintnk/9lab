@@ -12,7 +12,9 @@ import { LegalLink, type Legal } from "../_chrome/legal-link";
 import { Stepper } from "../_chrome/stepper";
 import { CouponBox } from "../cart/coupon-box";
 import { useCoupon } from "../use-coupon";
+import { CVS_MAX, type Store } from "@/lib/logistics-core";
 import { placeOrder, type PlaceState } from "./actions";
+import { StoreStrip } from "./store-strip";
 
 type Me = { email: string; name: string; phone: string; city: string; district: string; street: string; newsOptIn: boolean; termsAccepted: boolean };
 
@@ -29,7 +31,8 @@ const dot = (on: boolean) => `grid size-[18px] flex-none place-items-center roun
 
 // Prototype 1.6 + 1.9, two screens under step ② "Shipping info" (?step=shipping | info). Both live in ONE form, so nothing
 // typed is lost between them; the server still gets everything in a single placeOrder call.
-export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: PricedLine[]; me: Me; rates: Rates; notice: string; legal: Legal }) {
+const KEEP = "9lab:checkout"; // survives the trip to NewebPay's store map and back
+export function CheckoutForm({ lines, me, rates, notice, legal, pickup, store, storeFailed }: { lines: PricedLine[]; me: Me; rates: Rates; notice: string; legal: Legal; pickup: boolean; store: Store | null; storeFailed: boolean }) {
   const t = useT();
   const router = useRouter();
   const step = useSearchParams().get("step") === "info" ? "info" : "shipping";
@@ -43,6 +46,14 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
   const [invoice, setInvoice] = useState<string>("member");
   const [payment, setPayment] = useState<string>("CREDIT");
   const [sumOpen, setSumOpen] = useState(false);
+  useEffect(() => { // coming back from the store map: put back what was typed (sessionStorage is only readable after hydration)
+    let k: { shipping: ShippingMethod; name: string; phone: string } | null = null;
+    try { k = JSON.parse(sessionStorage.getItem(KEEP) ?? "null"); sessionStorage.removeItem(KEEP); } catch { /* nothing kept */ }
+    if (!k) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setShipping(k.shipping); setName(k.name); setPhone(k.phone);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
   const form = useRef<HTMLFormElement>(null);
   const gatewayForm = useRef<HTMLFormElement>(null);
   // WF 1.9: Apple Pay only on Safari / iOS (false during SSR, real value after hydration)
@@ -57,11 +68,14 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
   const total = subtotal - discount + fee;
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const busy = pending || !!state?.fields;
+  const needStore = shipping === "cvs_711" && pickup && !store; // store picker on: a store must be chosen first
+  const overCap = shipping === "cvs_711" && total > CVS_MAX; // NewebPay limit for store pickup
 
   // "Continue": check only the screen-1 fields (the screen-2 ones are still empty), then go on.
   const next = () => {
     const mine = form.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-step=shipping]") ?? [];
     for (const el of mine) if (el.offsetParent !== null && !el.reportValidity()) return;
+    if (needStore || overCap) return;
     router.push("/checkout?step=info");
   };
 
@@ -99,7 +113,9 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
                     <span className="text-[12px] text-[#666]">{t("{fee} · free over {min} · {days} days", { fee: nt(rates.fee[m]), min: nt(rates.freeMin), days: m === "home" ? "1–3" : "2–4" })}</span>
                   </span>
                 </label>
-                {on && m === "cvs_711" && <div className="bg-[#f3f3f3] px-3 py-2.5 text-[13px] text-[#777]">{t("Pickup store: you choose it on the payment page")}</div>}
+                {on && m === "cvs_711" && (pickup
+                  ? <StoreStrip store={store} beforeLeave={() => sessionStorage.setItem(KEEP, JSON.stringify({ shipping, name, phone }))} />
+                  : <div className="bg-[#f3f3f3] px-3 py-2.5 text-[13px] text-[#777]">{t("Pickup store: you choose it on the payment page")}</div>)}
               </div>
             );
           })}
@@ -133,7 +149,9 @@ export function CheckoutForm({ lines, me, rates, notice, legal }: { lines: Price
             <span>{t("Order summary · {n} items", { n: count })} {sumOpen ? "⌃" : "⌄"}</span><b>{nt(total)}</b>
           </button>
           {sumOpen && <div className="-mt-1.5 flex flex-col gap-2">{summary}<div className="flex justify-between text-[13px]"><span className="text-[#555]">{t("Shipping")}</span><span>{fee ? nt(fee) : t("Free")}</span></div></div>}
-          <button type="button" disabled={!shipping} onClick={next} className={`${pill} mt-2 ${shipping ? "bg-neutral-900 text-white hover:bg-neutral-700" : "bg-[#e3e3e3] text-[#999]"}`}>{t("Continue")}</button>
+          {storeFailed && !store && <p role="alert" className="text-[12px] text-red-700">{t("We couldn't read the store you picked. Please try again.")}</p>}
+          {overCap && <p role="alert" className="text-[12px] text-red-700">{t("Store pickup is limited to {max} per order. Choose home delivery or split the order.", { max: nt(CVS_MAX) })}</p>}
+          <button type="button" disabled={!shipping || needStore || overCap} onClick={next} className={`${pill} mt-2 ${shipping && !needStore && !overCap ? "bg-neutral-900 text-white hover:bg-neutral-700" : "bg-[#e3e3e3] text-[#999]"}`}>{t("Continue")}</button>
           <Link href="/cart" className="mb-4 text-center text-[13px] underline">← {t("Back to cart")}</Link>
         </div>
 
