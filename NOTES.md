@@ -274,3 +274,6 @@ Reference: `/home/liwei/9LAB Oil-Control Skincare Homepage.png`. **Theme tokens*
 
 ### 2026-11-01 · Desktop product page polish (lg+ only; 390px pixel-identical)
 Breadcrumb (Home / Shop / category / product), rounded gallery with a vertical thumbnail column on the left (sticky), bigger title and price, rounded quantity box and dark rounded add-to-cart, accordion sections as cream cards, reviews without the grey rule, ruled "You may also like" title. No logic/price changes. Not done: sticky buy box on long pages, wide-banner promo.
+
+### 2026-11-01 · Stock photos in the dev data (mock-up only)
+Six brand-free Unsplash photos (Unsplash License; credits: Mona Jain, Toa Heftiba, Eveling Salazar, Jocelyn Morales, Kelsey Curtis, Avtar Singh) were resized into `./uploads` (git-ignored) and written into the dev DB: hero slides, banners, promo, story, "More info" tiles and the 6 products. Photos showing a third-party brand label (Ela De Pure, The Ordinary, Nuance, Necessaire) were skipped. Re-running `scripts/seed-home.mjs` brings the grey placeholders back. Replace with 9Lab's own photography before launch; the category circles have no picture field yet.
