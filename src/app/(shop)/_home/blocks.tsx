@@ -19,9 +19,9 @@ export function Tiles({ config }: { config: BlockConfig<"tiles"> }) {
           <SmartLink href={t.link} className="group block">
             {t.image
               // the title below is the link's name, so the picture is decoration; no "IMG" placeholder text for screen readers
-              ? <ProductImage src={t.image} alt="" className={`${ratio} w-full`} />
+              ? <ProductImage src={t.image} alt="" className={`${ratio} w-full lg:transition-opacity lg:duration-200 lg:group-hover:opacity-85`} />
               : <div aria-hidden className={`${ratio} w-full bg-[#e8e8e8]`} />}
-            <span className="mt-2 block text-center text-[11px] tracking-[.08em] uppercase group-hover:underline">{t.title}</span>
+            <span className="mt-2 block text-center text-[11px] tracking-[.08em] uppercase group-hover:underline lg:mt-3 lg:text-[13px]">{t.title}</span>
           </SmartLink>
         </li>
       ))}
@@ -66,11 +66,11 @@ export function Categories({ config, items }: { config: BlockConfig<"categories"
   return (
     <section className="mx-auto w-full max-w-5xl px-4 lg:max-w-7xl lg:px-8">
       <SectionTitle className="mb-4">{config.title}</SectionTitle>
-      <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 text-center text-[11px] tracking-[.08em] uppercase md:grid-cols-6">
+      <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 text-center text-[11px] tracking-[.08em] uppercase md:grid-cols-6 lg:gap-x-8 lg:text-[13px]">
         {items.map((c) => (
           <li key={c.id}>
-            <Link href={`/products?category=${c.slug}`} className="flex flex-col gap-1.5 hover:underline">
-              <span aria-hidden className="aspect-square rounded-full bg-[#ececec]" />
+            <Link href={`/products?category=${c.slug}`} className="group flex flex-col gap-1.5 hover:underline lg:gap-3">
+              <span aria-hidden className="aspect-square rounded-full bg-[#ececec] lg:mx-auto lg:w-full lg:max-w-36 lg:transition-shadow lg:duration-200 lg:group-hover:ring-2 lg:group-hover:ring-neutral-900 lg:group-hover:ring-offset-2" />
               {c.name}
             </Link>
           </li>

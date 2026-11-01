@@ -37,6 +37,10 @@ export function Slides({ items }: { items: Slide[] }) {
           );
         })}
       </div>
+      {n > 1 && ["‹", "›"].map((c, k) => (
+        <button key={c} type="button" aria-label={k ? t("Next") : t("Previous")} onClick={() => go(at + (k ? 1 : -1))}
+          className={`absolute top-1/2 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-2xl text-neutral-900 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 lg:grid ${k ? "right-6" : "left-6"}`}>{c}</button>
+      ))}
       {n > 1 && (
         <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">
           {items.map((_, i) => (

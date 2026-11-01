@@ -14,8 +14,8 @@ export function ProductCard({ p, onUnfavorite, badge }: { p: Card; onUnfavorite?
   return (
     <li className="flex flex-col gap-1.5 text-center text-neutral-900">
       <div className="relative">
-        <Link href={`/products/${p.slug}`} aria-label={p.name} className="block">
-          <ProductImage src={p.image} alt={p.name} label="PRODUCT IMAGE" className="aspect-square w-full" />
+        <Link href={`/products/${p.slug}`} aria-label={p.name} className="group block">
+          <ProductImage src={p.image} alt={p.name} label="PRODUCT IMAGE" className="aspect-square w-full lg:transition-opacity lg:duration-200 lg:group-hover:opacity-85" />
           {p.soldOut && (
             <span className="absolute inset-0 grid place-items-center bg-white/60">
               <span className="bg-neutral-900 px-2.5 py-[5px] text-[10px] font-semibold tracking-[.12em] text-white">{t("SOLD OUT")}</span>
@@ -27,11 +27,11 @@ export function ProductCard({ p, onUnfavorite, badge }: { p: Card; onUnfavorite?
         <HeartButton productId={p.id} name={p.name} onUnfavorite={onUnfavorite} className="absolute top-2 right-2" />
       </div>
       <Link href={`/products/${p.slug}`} className="flex flex-col gap-1.5">
-        <span className="min-h-[34px] text-[12px] leading-[1.4] text-pretty">{p.name}</span>
+        <span className="min-h-[34px] text-[12px] leading-[1.4] lg:text-[14px] text-pretty">{p.name}</span>
         <span className="min-h-4 text-[11px] tracking-[.04em] text-neutral-600" aria-label={p.rating ? t("Rated {avg} out of 5 from {n} reviews", { avg: p.rating.avg, n: p.rating.count }) : undefined}>
           {p.rating && <>{stars(Math.round(p.rating.avg))} ({p.rating.count})</>}
         </span>
-        <span className="flex items-baseline justify-center gap-1.5 text-[13px] font-semibold">
+        <span className="flex items-baseline justify-center gap-1.5 text-[13px] font-semibold lg:text-[15px]">
           {p.compareAtPrice && <s className="text-[11px] font-normal text-[#999]">{nt(p.compareAtPrice)}</s>}
           <span>{nt(p.price)}</span>
         </span>

@@ -1,6 +1,6 @@
 // Prototype section heading: small, spaced, upper case, centred.
 export function SectionTitle({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <h2 className={`text-center text-[15px] font-semibold tracking-[.16em] uppercase ${className}`}>{children}</h2>;
+  return <h2 className={`text-center text-[15px] font-semibold tracking-[.16em] uppercase lg:text-[17px] ${className}`}>{children}</h2>;
 }
 
 /** Prototype pill button classes (outline; fills black on hover). */
