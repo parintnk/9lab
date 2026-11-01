@@ -113,25 +113,29 @@ export const PAGE_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const PAGE_LIMITS = { title: 80, body: 20_000 } as const;
 
 /* ── home page blocks ───────────────────────────────────────────────────────────────────────────── */
-export const BLOCK_TYPES = ["slides", "tiles", "products", "feature", "categories"] as const;
+export const BLOCK_TYPES = ["slides", "tiles", "products", "feature", "categories", "trust"] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 export const BLOCK_LABEL: Record<BlockType, string> = {
-  slides: "Hero banner (auto-slide)", tiles: "Image tiles (small banners / More info)", products: "Products", feature: "Feature (promotion / our story)", categories: "Shop by category",
+  slides: "Hero banner (auto-slide)", tiles: "Image tiles (small banners / More info)", products: "Products", feature: "Feature (promotion / our story)", categories: "Shop by category", trust: "Trust strip (4 selling points, desktop)",
 };
 
 const Img = z.string().refine(isUploadUrl, "Only images uploaded here can be used");
+export const TRUST_ICONS = ["flask", "leaf", "shield", "recycle"] as const;
 const Link = z.string().refine(isSafeLink, "Use a path like /products or an https:// link");
 export const LinkOrNull = Link.nullable();
 
 export const BlockSchemas = {
-  slides: z.object({ items: z.array(z.object({ image: Img, alt: z.string().trim().min(1, "Each slide needs alt text: describe the picture").max(120), link: LinkOrNull })).max(12) }),
-  tiles: z.object({ heading: z.string().trim().max(40).default(""), columns: z.union([z.literal(2), z.literal(3)]), items: z.array(z.object({ image: Img.nullable(), title: z.string().trim().min(1, "Each tile needs a title").max(60), link: Link })).max(12) }),
+  slides: z.object({ items: z.array(z.object({ image: Img, alt: z.string().trim().min(1, "Each slide needs alt text: describe the picture").max(120), link: LinkOrNull,
+    // desktop text over the picture (all optional: empty = picture only, as before)
+    eyebrow: z.string().trim().max(40).optional(), title: z.string().trim().max(60).optional(), text: z.string().trim().max(120).optional(), button: z.string().trim().max(30).optional() })).max(12) }),
+  tiles: z.object({ heading: z.string().trim().max(40).default(""), columns: z.union([z.literal(2), z.literal(3)]), items: z.array(z.object({ image: Img.nullable(), title: z.string().trim().min(1, "Each tile needs a title").max(60), link: Link, text: z.string().trim().max(100).optional(), button: z.string().trim().max(30).optional() })).max(12) }),
   products: z.object({
     title: z.string().trim().min(1, "Give the section a title").max(60), mode: z.enum(["newest", "manual"]), limit: z.number().int("Show a whole number of products").min(2, "Show at least 2 products").max(8, "Show at most 8 products"),
     productIds: z.array(z.number().int().positive()).max(8), viewAll: LinkOrNull,
   }),
   feature: z.object({ heading: z.string().trim().max(40).default(""), image: Img.nullable(), title: z.string().trim().min(1, "Give the section a title").max(80), text: z.string().trim().max(400), button: z.string().trim().max(30), link: LinkOrNull }),
   categories: z.object({ title: z.string().trim().min(1, "Give the section a title").max(60) }),
+  trust: z.object({ items: z.array(z.object({ icon: z.enum(TRUST_ICONS), title: z.string().trim().min(1, "Each point needs a title").max(40), text: z.string().trim().max(60) })).max(4) }),
 } as const;
 
 export type BlockConfig<T extends BlockType> = z.infer<(typeof BlockSchemas)[T]>;
@@ -144,6 +148,7 @@ export const DEFAULT_CONFIG: { [T in BlockType]: BlockConfig<T> } = {
   products: { title: "New arrivals", mode: "newest", limit: 4, productIds: [], viewAll: "/products" },
   feature: { heading: "", image: null, title: "Our story", text: "", button: "", link: null },
   categories: { title: "Shop by category" },
+  trust: { items: [] },
 };
 
 /** A stored block → a typed block, or null when its config is broken (the home page just skips it). */

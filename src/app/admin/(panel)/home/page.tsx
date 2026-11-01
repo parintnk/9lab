@@ -12,6 +12,7 @@ const summary = (b: Block): string => {
     case "products": return b.config.mode === "newest" ? `Newest ${b.config.limit} products` : `${b.config.productIds.length} chosen products`;
     case "feature": return b.config.title;
     case "categories": return b.config.title;
+    case "trust": return `${b.config.items.length} point${b.config.items.length === 1 ? "" : "s"}`;
   }
 };
 

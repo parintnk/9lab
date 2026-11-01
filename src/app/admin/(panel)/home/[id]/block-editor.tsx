@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { BLOCK_LABEL, type BlockConfig, type BlockType } from "@/lib/content-core";
+import { BLOCK_LABEL, TRUST_ICONS, type BlockConfig, type BlockType } from "@/lib/content-core";
 import { ImageUploader } from "../../_components/image-uploader";
 import { DragHandle, SortableArea, useSortableItem } from "../../_components/sortable";
 import { Thumb } from "../../_components/thumb";
@@ -43,7 +43,7 @@ function Row({ k, children, onRemove }: { k: number; children: React.ReactNode; 
 
 function SlidesEditor({ initial, onChange }: Editor<"slides">) {
   const { rows, setRows, fresh } = useRows(initial.items);
-  const set = (next: typeof rows) => { setRows(next); onChange({ items: next.map(({ image, alt, link }) => ({ image, alt, link })) }); };
+  const set = (next: typeof rows) => { setRows(next); onChange({ items: next.map(({ image, alt, link, eyebrow, title, text, button }) => ({ image, alt, link, eyebrow, title, text, button })) }); };
   return (
     <FieldGroup>
       <ImageUploader label="Upload slide images" onUploaded={(urls) => set([...rows, ...urls.map((image) => fresh({ image, alt: "", link: null }))])} />
@@ -56,6 +56,12 @@ function SlidesEditor({ initial, onChange }: Editor<"slides">) {
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <Input aria-label="Alt text" placeholder="Describe the picture (alt text)" maxLength={120} value={r.alt} onChange={(e) => set(rows.map((x) => (x.k === r.k ? { ...x, alt: e.target.value } : x)))} />
                   <Input aria-label="Slide link" placeholder="Link when tapped (optional): /products?category=serum" maxLength={300} value={r.link ?? ""} onChange={(e) => set(rows.map((x) => (x.k === r.k ? { ...x, link: nul(e.target.value) } : x)))} />
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Input aria-label="Small label" placeholder="Small label (desktop): FOR OILY SKIN" maxLength={40} value={r.eyebrow ?? ""} onChange={(e) => set(rows.map((x) => (x.k === r.k ? { ...x, eyebrow: e.target.value } : x)))} />
+                    <Input aria-label="Headline" placeholder="Headline (desktop): Oil-Control Gel Cream" maxLength={60} value={r.title ?? ""} onChange={(e) => set(rows.map((x) => (x.k === r.k ? { ...x, title: e.target.value } : x)))} />
+                    <Input aria-label="Description" placeholder="Short description (desktop)" maxLength={120} value={r.text ?? ""} onChange={(e) => set(rows.map((x) => (x.k === r.k ? { ...x, text: e.target.value } : x)))} />
+                    <Input aria-label="Button label" placeholder="Button label (desktop): Shop Now" maxLength={30} value={r.button ?? ""} onChange={(e) => set(rows.map((x) => (x.k === r.k ? { ...x, button: e.target.value } : x)))} />
+                  </div>
                 </div>
               </div>
             </Row>
@@ -71,7 +77,7 @@ function TilesEditor({ initial, onChange }: Editor<"tiles">) {
   const { rows, setRows, fresh } = useRows(initial.items);
   const [cols, setCols] = useState<2 | 3>(initial.columns);
   const [heading, setHeading] = useState(initial.heading);
-  const out = (next: typeof rows, c = cols, h = heading) => { setRows(next); onChange({ heading: h, columns: c, items: next.map(({ image, title, link }) => ({ image, title, link })) }); };
+  const out = (next: typeof rows, c = cols, h = heading) => { setRows(next); onChange({ heading: h, columns: c, items: next.map(({ image, title, link, text, button }) => ({ image, title, link, text, button })) }); };
   const colItems = [{ value: "2", label: "2 columns" }, { value: "3", label: "3 columns" }];
   return (
     <FieldGroup>
@@ -99,6 +105,10 @@ function TilesEditor({ initial, onChange }: Editor<"tiles">) {
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <Input aria-label="Tile title" placeholder="Title" maxLength={60} value={r.title} onChange={(e) => out(rows.map((x) => (x.k === r.k ? { ...x, title: e.target.value } : x)))} />
                   <Input aria-label="Tile link" placeholder="Link: /products?category=serum or /pages/about" maxLength={300} value={r.link} onChange={(e) => out(rows.map((x) => (x.k === r.k ? { ...x, link: e.target.value.trim() } : x)))} />
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Input aria-label="Tile description" placeholder="Short description (desktop, optional)" maxLength={100} value={r.text ?? ""} onChange={(e) => out(rows.map((x) => (x.k === r.k ? { ...x, text: e.target.value } : x)))} />
+                    <Input aria-label="Tile button label" placeholder="Link label (desktop): Shop Edit" maxLength={30} value={r.button ?? ""} onChange={(e) => out(rows.map((x) => (x.k === r.k ? { ...x, button: e.target.value } : x)))} />
+                  </div>
                 </div>
               </div>
             </Row>
@@ -214,6 +224,32 @@ function CategoriesEditor({ initial, onChange }: Editor<"categories">) {
   );
 }
 
+function TrustEditor({ initial, onChange }: Editor<"trust">) {
+  const { rows, setRows, fresh } = useRows(initial.items);
+  const set = (next: typeof rows) => { setRows(next); onChange({ items: next.map(({ icon, title, text }) => ({ icon, title, text })) }); };
+  const icons = TRUST_ICONS.map((i) => ({ value: i, label: { flask: "Flask", leaf: "Leaf", shield: "Shield", recycle: "Recycle" }[i] }));
+  return (
+    <FieldGroup>
+      <SortableArea id="trust" ids={rows.map((r) => r.k)} onMove={(from, to) => set(arrayMove(rows, from, to))}>
+        <ul className="flex flex-col gap-2">
+          {rows.map((r) => (
+            <Row key={r.k} k={r.k} onRemove={() => set(rows.filter((x) => x.k !== r.k))}>
+              <Select value={r.icon} items={icons} onValueChange={(v) => v && set(rows.map((x) => (x.k === r.k ? { ...x, icon: v as typeof r.icon } : x)))}>
+                <SelectTrigger aria-label="Icon" className="w-40"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectGroup>{icons.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}</SelectGroup></SelectContent>
+              </Select>
+              <Input aria-label="Title" placeholder="Title: Evidence-based Formula" maxLength={40} value={r.title} onChange={(e) => set(rows.map((x) => (x.k === r.k ? { ...x, title: e.target.value } : x)))} />
+              <Input aria-label="Text" placeholder="One short line: Science-backed, visible results" maxLength={60} value={r.text} onChange={(e) => set(rows.map((x) => (x.k === r.k ? { ...x, text: e.target.value } : x)))} />
+            </Row>
+          ))}
+        </ul>
+      </SortableArea>
+      <Button type="button" variant="outline" className="self-start" disabled={rows.length >= 4} onClick={() => set([...rows, fresh({ icon: "flask" as const, title: "", text: "" })])}><PlusIcon data-icon="inline-start" />Add point</Button>
+      <FieldDescription>Shown as a row of up to 4 selling points under the hero, on desktop only.</FieldDescription>
+    </FieldGroup>
+  );
+}
+
 export function BlockEditor({ id, type, label, active, config, broken, products }: Props) {
   const router = useRouter();
   const { pending, run } = useRun();
@@ -251,6 +287,7 @@ export function BlockEditor({ id, type, label, active, config, broken, products 
               {type === "products" && <ProductsEditor {...as<"products">()} products={products} />}
               {type === "feature" && <FeatureEditor {...as<"feature">()} />}
               {type === "categories" && <CategoriesEditor {...as<"categories">()} />}
+              {type === "trust" && <TrustEditor {...as<"trust">()} />}
               <Button type="submit" disabled={pending || !dirty} className="self-start">Save section</Button>
             </FieldGroup>
           </form>

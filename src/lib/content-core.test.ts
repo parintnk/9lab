@@ -87,5 +87,11 @@ test("blocks: broken config, unknown type, external images and unsafe links → 
   assert.equal(b("products", { title: "New", mode: "manual", limit: 4, productIds: [1, 2, 3, 4, 5, 6, 7, 8, 9], viewAll: null }), null);
   assert.equal(b("feature", { image: null, title: "", text: "", button: "", link: null }), null);
   assert.equal(b("categories", { title: "   " }), null);
+  // desktop text fields are optional (old configs keep working), trust is max 4 with known icons
+  assert.ok(b("slides", { items: [{ image: UP, alt: "a", link: null, title: "Oil-Control", button: "Shop Now" }] }));
+  assert.equal(b("slides", { items: [{ image: UP, alt: "a", link: null, title: "x".repeat(61) }] }), null);
+  assert.ok(b("trust", { items: [{ icon: "flask", title: "Evidence-based", text: "Visible results" }] }));
+  assert.equal(b("trust", { items: [{ icon: "star", title: "x", text: "" }] }), null);
+  assert.equal(b("trust", { items: Array(5).fill({ icon: "leaf", title: "x", text: "" }) }), null);
   assert.equal(b("categories", "string"), null);
 });
