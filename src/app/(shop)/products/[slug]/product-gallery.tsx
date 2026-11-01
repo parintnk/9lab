@@ -21,7 +21,7 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
   const label = n > 1 ? `PRODUCT IMAGE · ${i + 1} / ${n}` : "PRODUCT IMAGE";
   const arrow = "absolute top-1/2 -mt-[18px] grid size-9 place-items-center text-[20px] text-neutral-900";
   return (
-    <div className="flex flex-col gap-3.5 px-4 pt-4 md:px-0 md:pt-0">
+    <div className="flex flex-col gap-3.5 px-4 pt-4 md:px-0 md:pt-0 lg:sticky lg:top-24 lg:self-start">
       <div className="relative border border-[#ddd]">
         <ProductImage src={images[i] ?? null} alt={n > 1 ? t("{name} ({i} of {n})", { name: alt, i: i + 1, n }) : alt} label={label} className="aspect-square w-full" />
         {n > 0 && (

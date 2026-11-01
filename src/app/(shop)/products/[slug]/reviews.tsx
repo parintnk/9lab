@@ -16,7 +16,7 @@ export async function Reviews({ productId, slug, q }: { productId: number; slug:
   const more = `/products/${slug}?${new URLSearchParams({ ...(q.stars ? { stars: String(q.stars) } : {}), ...(q.photos ? { photos: "1" } : {}), rsort: q.sort, n: String(q.n + REVIEW.page) })}#reviews`;
 
   return (
-    <section id="reviews" className="flex scroll-mt-20 flex-col gap-3.5 border-t-8 border-[#f2f2f2] px-4 py-7">
+    <section id="reviews" className="flex scroll-mt-20 flex-col gap-3.5 border-t-8 border-[#f2f2f2] px-4 py-7 lg:mx-auto lg:w-full lg:max-w-4xl lg:px-8 lg:py-12">
       <h2 className="sr-only">{t("Reviews")}</h2>
       <div className="flex flex-col items-center gap-0.5">
         <b className="text-[40px] leading-none">{summary.count ? summary.avg.toFixed(1) : "–"}</b>

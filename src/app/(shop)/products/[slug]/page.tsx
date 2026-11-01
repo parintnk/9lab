@@ -33,13 +33,13 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   const recs = await productCards(p.categoryId ? and(eq(product.categoryId, p.categoryId), ne(product.id, p.id)) : ne(product.id, p.id), { limit: 4 });
 
   return (
-    <main className="mx-auto w-full max-w-5xl">
+    <main className="mx-auto w-full max-w-5xl lg:max-w-7xl">
       <TrackView productId={p.id} />
-      <div className="md:grid md:grid-cols-2 md:gap-10 md:px-5 md:py-8">
+      <div className="md:grid md:grid-cols-2 md:gap-10 md:px-5 md:py-8 lg:gap-16 lg:px-8 lg:py-12">
         <ProductGallery images={p.images} alt={p.name} />
-        <div className="flex flex-col gap-3.5 px-4 pt-3.5 pb-4 md:px-0 md:pt-0">
+        <div className="flex flex-col gap-3.5 px-4 pt-3.5 pb-4 md:px-0 md:pt-0 lg:max-w-xl">
           <div className="mt-1.5 flex items-start gap-3">
-            <h1 className="flex-1 text-[22px] leading-[1.3] font-semibold">{p.name}</h1>
+            <h1 className="flex-1 text-[22px] leading-[1.3] font-semibold lg:text-3xl">{p.name}</h1>
             <HeartButton productId={p.id} name={p.name} className="!size-[42px] shrink-0 border border-[#ccc] !text-[18px]" />
           </div>
           {rating.count > 0 && <a href="#reviews" className="text-[13px]">{stars(Math.round(rating.avg))} <span className="text-[#444] underline">{rating.avg.toFixed(1)} · {rating.count === 1 ? t("{n} review", { n: 1 }) : t("{n} reviews", { n: rating.count })}</span></a>}
@@ -71,8 +71,8 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
       <Reviews productId={p.id} slug={p.slug} q={rq} />
       {recs.length > 0 && (
         <section>
-          <h2 className="px-4 pt-8 pb-4 text-[16px] font-medium">{t("You may also like")}</h2>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 pb-10 md:grid-cols-4">{recs.map((c) => <ProductCard key={c.id} p={c} />)}</ul>
+          <h2 className="px-4 pt-8 pb-4 text-[16px] font-medium lg:px-8 lg:text-xl">{t("You may also like")}</h2>
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 pb-10 md:grid-cols-4 lg:gap-x-6 lg:px-8 lg:pb-16">{recs.map((c) => <ProductCard key={c.id} p={c} />)}</ul>
         </section>
       )}
     </main>
