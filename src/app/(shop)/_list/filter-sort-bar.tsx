@@ -13,18 +13,10 @@ export function FilterSortBar({ basePath, sq, cats }: { basePath: string; sq: Se
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const active = (sq.category ? 1 : 0) + (sq.skin ? 1 : 0) + (sq.min !== null || sq.max !== null ? 1 : 0) + (sq.inStock ? 1 : 0);
-  const keep = (extra: Record<string, string>) => {
-    const p = new URLSearchParams();
-    if (sq.q) p.set("q", sq.q);
-    for (const [k, v] of Object.entries(extra)) p.set(k, v);
-    return `${basePath}?${p}`;
-  };
-  const input = "h-11 w-full rounded-none border border-neutral-400 px-3 text-sm outline-none focus:border-neutral-900";
-
   return (
     <>
-      <div className="mt-4 flex h-12 border-y border-[#ddd] text-[13px]">
-        <button type="button" onClick={() => setOpen(true)} className="flex flex-1 items-center justify-center gap-1.5 border-r border-[#ddd]">
+      <div className="mt-4 flex h-12 border-y border-[#ddd] text-[13px] lg:justify-end lg:border-t-0">
+        <button type="button" onClick={() => setOpen(true)} className="flex flex-1 items-center lg:hidden justify-center gap-1.5 border-r border-[#ddd]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           {t("Filter")}{active > 0 && <span className="grid size-4 place-items-center rounded-full bg-neutral-900 text-[10px] text-white">{active}</span>}
         </button>
@@ -40,12 +32,33 @@ export function FilterSortBar({ basePath, sq, cats }: { basePath: string; sq: Se
       {open && (
         <div className="fixed inset-0 z-50 flex items-end">
           <button type="button" aria-label={t("Close")} onClick={() => setOpen(false)} className="absolute inset-0 bg-black/45" />
-          <form role="dialog" aria-modal="true" aria-label={t("Filter")} method="get" action={basePath} onSubmit={(e) => { e.preventDefault(); const q = new URLSearchParams(); for (const [k, v] of new FormData(e.currentTarget)) if (typeof v === "string" && v) q.set(k, v); setOpen(false); router.push(`${basePath}?${q}`); }}
-            className="relative max-h-[85dvh] w-full overflow-y-auto bg-white px-5 pt-5 pb-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">{t("Filter")}</h2>
-              <button type="button" aria-label={t("Close")} onClick={() => setOpen(false)} className="text-2xl leading-none">×</button>
-            </div>
+          <FilterForm basePath={basePath} sq={sq} cats={cats} onDone={() => setOpen(false)} className="relative max-h-[85dvh] w-full overflow-y-auto bg-white px-5 pt-5 pb-6" />
+        </div>
+      )}
+    </>
+  );
+}
+
+// The filter form: a bottom sheet below lg (onDone closes it), a fixed sidebar at lg+.
+export function FilterForm({ basePath, sq, cats, className, onDone }: { basePath: string; sq: SearchQuery; cats: CatOption[]; className: string; onDone?: () => void }) {
+  const t = useT();
+  const router = useRouter();
+  const input = "h-11 w-full rounded-none border border-neutral-400 px-3 text-sm outline-none focus:border-neutral-900";
+  const keep = (extra: Record<string, string>) => {
+    const p = new URLSearchParams();
+    if (sq.q) p.set("q", sq.q);
+    for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    return `${basePath}?${p}`;
+  };
+  return (
+          <form role={onDone ? "dialog" : undefined} aria-modal={onDone ? true : undefined} aria-label={t("Filter")} method="get" action={basePath} onSubmit={(e) => { e.preventDefault(); const q = new URLSearchParams(); for (const [k, v] of new FormData(e.currentTarget)) if (typeof v === "string" && v) q.set(k, v); onDone?.(); router.push(`${basePath}?${q}`); }}
+            className={className}>
+            {onDone ? (
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold">{t("Filter")}</h2>
+                <button type="button" aria-label={t("Close")} onClick={onDone} className="text-2xl leading-none">×</button>
+              </div>
+            ) : <h2 className="text-base font-bold">{t("Filter")}</h2>}
             {sq.q && <input type="hidden" name="q" value={sq.q} />}
             <input type="hidden" name="sort" value={sq.sort} />
             <fieldset className="mt-5">
@@ -81,8 +94,5 @@ export function FilterSortBar({ basePath, sq, cats }: { basePath: string; sq: Se
               <button className="h-12 rounded-full bg-neutral-900 text-sm font-medium text-white">{t("Apply")}</button>
             </div>
           </form>
-        </div>
-      )}
-    </>
   );
 }
