@@ -21,8 +21,8 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
   const label = n > 1 ? `PRODUCT IMAGE · ${i + 1} / ${n}` : "PRODUCT IMAGE";
   const arrow = "absolute top-1/2 -mt-[18px] grid size-9 place-items-center text-[20px] text-neutral-900";
   return (
-    <div className="flex flex-col gap-3.5 px-4 pt-4 md:px-0 md:pt-0 lg:sticky lg:top-24 lg:self-start">
-      <div className="relative border border-[#ddd]">
+    <div className="flex flex-col gap-3.5 px-4 pt-4 md:px-0 md:pt-0 lg:sticky lg:top-24 lg:flex-row lg:gap-4 lg:self-start">
+      <div className="relative border border-[#ddd] lg:flex-1 lg:overflow-hidden lg:rounded-2xl lg:border-0">
         <ProductImage src={images[i] ?? null} alt={n > 1 ? t("{name} ({i} of {n})", { name: alt, i: i + 1, n }) : alt} label={label} className="aspect-square w-full" />
         {n > 0 && (
           <button type="button" aria-label={t("Zoom")} onClick={() => setZoom(true)} className="absolute top-2.5 left-2.5 grid size-8 place-items-center rounded-full border border-[#bbb] bg-white">
@@ -35,10 +35,10 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
         </>}
       </div>
       {n > 1 && (
-        <div className="grid grid-cols-5 gap-1.5" role="tablist" aria-label={t("Photos")}>
+        <div className="grid grid-cols-5 gap-1.5 lg:order-first lg:flex lg:w-20 lg:flex-none lg:flex-col lg:gap-3" role="tablist" aria-label={t("Photos")}>
           {images.map((src, k) => (
             <button key={src} type="button" role="tab" aria-selected={k === i} aria-label={t("Photo {i}", { i: k + 1 })} onClick={() => setI(k)}
-              className={`aspect-square overflow-hidden ${k === i ? "ring-2 ring-neutral-900 ring-offset-0" : ""}`}>
+              className={`aspect-square overflow-hidden lg:rounded-xl lg:transition-opacity ${k === i ? "ring-2 ring-neutral-900 ring-offset-0" : "lg:opacity-70 lg:hover:opacity-100"}`}>
               <ProductImage src={src} alt="" label={String(k + 1)} className="size-full" />
             </button>
           ))}

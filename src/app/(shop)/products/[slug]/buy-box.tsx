@@ -22,7 +22,7 @@ export function BuyBox({ variants }: { variants: V[] }) {
   return (
     <>
       <p className="flex items-baseline gap-2.5">
-        <b className="text-[20px]">{nt(selected.price)}</b>
+        <b className="text-[20px] lg:text-3xl">{nt(selected.price)}</b>
         {selected.compareAtPrice && <>
           <s className="text-[13px] text-[#999]">{nt(selected.compareAtPrice)}</s>
           <span className="rounded-[10px] border border-neutral-900 px-[7px] py-0.5 text-[10px] tracking-[.08em]">{t("SALE")}</span>
@@ -48,7 +48,7 @@ export function BuyBox({ variants }: { variants: V[] }) {
       <div>
         <div className="mb-2 text-[12px] text-[#555]">{t("Quantity")}</div>
         <div className="flex items-center gap-3">
-          <div className="flex h-[46px] w-[136px] items-center justify-between border border-neutral-900 text-base">
+          <div className="flex h-[46px] w-[136px] items-center justify-between border border-neutral-900 text-base lg:h-12 lg:rounded-lg">
             <button type="button" aria-label={t("Decrease")} onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid size-11 place-items-center">−</button>
             <span aria-live="polite">{qty}</span>
             <button type="button" aria-label={t("Increase")} disabled={qty >= max} onClick={() => setQty((q) => q + 1)} className="grid size-11 place-items-center disabled:text-neutral-300">+</button>
@@ -59,7 +59,7 @@ export function BuyBox({ variants }: { variants: V[] }) {
 
       <button type="button" disabled={max === 0}
         onClick={() => { add(selected.id, Math.min(qty, max)); setQty(1); setSheetOpen(true); }}
-        className="h-[50px] w-full bg-neutral-900 text-[14px] font-medium tracking-[.06em] text-white hover:bg-neutral-700 disabled:bg-neutral-300">
+        className="h-[50px] w-full bg-neutral-900 text-[14px] font-medium tracking-[.06em] text-white hover:bg-neutral-700 disabled:bg-neutral-300 lg:h-14 lg:rounded-lg lg:bg-[var(--shop-ink)] lg:text-[15px] lg:transition-colors">
         {selected.stock === 0 ? t("SOLD OUT") : max === 0 ? t("ALL STOCK IN YOUR CART") : t("ADD TO CART")}
       </button>
 
