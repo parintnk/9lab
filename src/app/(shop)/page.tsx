@@ -23,7 +23,7 @@ export default async function HomePage(props: PageProps<"/">) {
   return (
     <>
       {blocks.length === 0 ? <ProductsPage {...(props as unknown as PageProps<"/products">)} /> : (
-        <main className={`flex flex-col gap-10 pb-12 lg:gap-16 lg:pb-20 ${blocks[0].type === "slides" ? "" : "pt-6"}`}>{/* a hero banner runs edge to edge; anything else gets breathing room under the header */}
+        <main className={`flex flex-col gap-10 pb-12 lg:gap-28 lg:pb-28 ${blocks[0].type === "slides" ? "" : "pt-6 lg:pt-12"}`}>{/* a hero banner runs edge to edge; anything else gets breathing room under the header */}
           <h1 className="sr-only">9Lab</h1>{/* every page needs one; the design shows the logo instead */}
           {blocks.map((b, i) => <div key={b.id} className={blocks[i - 1]?.type === "slides" ? "-mt-8" : ""}>{/* prototype: the small banners sit 8px under the hero */}<Section block={b} /></div>)}
         </main>

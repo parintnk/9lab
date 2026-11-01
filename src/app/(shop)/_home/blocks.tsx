@@ -12,7 +12,7 @@ export function Tiles({ config }: { config: BlockConfig<"tiles"> }) {
   const ratio = config.columns === 3 ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/5] lg:aspect-[3/2]"; // prototype: small banners 4:5, "more info" squares
   return (
     <section className="mx-auto w-full max-w-5xl lg:max-w-7xl">
-      {config.heading && <SectionTitle className="mb-4">{config.heading}</SectionTitle>}
+      {config.heading && <SectionTitle className="mb-4 lg:mb-8">{config.heading}</SectionTitle>}
     <ul className={`grid gap-2 ${config.columns === 3 ? "grid-cols-3 px-4 lg:gap-6 lg:px-8" : "grid-cols-2 px-2 lg:gap-6 lg:px-8"}`}>
       {config.items.map((t, i) => (
         <li key={i}>
@@ -35,7 +35,7 @@ export async function ProductsBlock({ config, cards }: { config: BlockConfig<"pr
   const t = await getT();
   return (
     <section className="mx-auto w-full max-w-5xl px-4 lg:max-w-7xl lg:px-8">
-      <SectionTitle className="mb-4">{config.title}</SectionTitle>
+      <SectionTitle className="mb-4 lg:mb-8">{config.title}</SectionTitle>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 lg:gap-x-6">{cards.map((p) => <ProductCard key={p.id} p={p} />)}</ul>
       {config.viewAll && <div className="mt-6 text-center"><SmartLink href={config.viewAll} className={pillOutline}>{t("View all")}</SmartLink></div>}
     </section>
@@ -45,7 +45,7 @@ export async function ProductsBlock({ config, cards }: { config: BlockConfig<"pr
 export function Feature({ config }: { config: BlockConfig<"feature"> }) {
   return (
     <section className="mx-auto w-full max-w-5xl lg:max-w-7xl">
-      {config.heading && <SectionTitle className="mb-4">{config.heading}</SectionTitle>}
+      {config.heading && <SectionTitle className="mb-4 lg:mb-8">{config.heading}</SectionTitle>}
       <div className="md:grid md:grid-cols-2 md:items-center md:px-4 lg:gap-16 lg:px-8">
         {config.image && (
           // eslint-disable-next-line @next/next/no-img-element -- our own resized /uploads files
@@ -65,7 +65,7 @@ export function Categories({ config, items }: { config: BlockConfig<"categories"
   if (!items.length) return null;
   return (
     <section className="mx-auto w-full max-w-5xl px-4 lg:max-w-7xl lg:px-8">
-      <SectionTitle className="mb-4">{config.title}</SectionTitle>
+      <SectionTitle className="mb-4 lg:mb-8">{config.title}</SectionTitle>
       <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 text-center text-[11px] tracking-[.08em] uppercase md:grid-cols-6 lg:gap-x-8 lg:text-[13px]">
         {items.map((c) => (
           <li key={c.id}>
