@@ -39,7 +39,7 @@ export function Slides({ items }: { items: Slide[] }) {
                   <div className="mx-auto w-full max-w-7xl px-8">
                     <div className="flex max-w-md flex-col items-start gap-4 text-[var(--shop-ink)]">
                       {s.eyebrow && <span className="rounded bg-[var(--shop-accent)] px-2.5 py-1 font-mono text-[11px] tracking-[.14em] text-white uppercase">{s.eyebrow}</span>}
-                      <p className="text-5xl leading-[1.1] font-medium text-pretty">{s.title}</p>
+                      <p className="text-4xl leading-[1.1] xl:text-5xl font-medium text-pretty">{s.title}</p>
                       {s.text && <p className="text-lg leading-snug text-[var(--shop-ink)]/80">{s.text}</p>}
                       {s.button && s.link && <span className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--shop-ink)] px-6 text-sm font-medium text-white">{s.button} <span aria-hidden>→</span></span>}
                     </div>
