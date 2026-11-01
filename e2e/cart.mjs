@@ -6,6 +6,7 @@ const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console",
 const S = "e2e/out/";
 await p.goto((process.env.E2E_BASE ?? "http://localhost:3000") + "/products");
 console.log("cards:", await p.locator("main li").count());
+await p.waitForLoadState("networkidle"); // a screenshot taken mid-hydration makes Playwright touch the filter inputs: dev-only hydration warning
 await p.screenshot({ path: S + "list.png" });
 await p.click("text=Ceramide Barrier Repair Cream");
 await p.waitForURL("**/ceramide-barrier-repair-cream");
@@ -33,7 +34,7 @@ await p.click("text=Undo"); await p.waitForTimeout(500);
 console.log("after undo:", await p.textContent("main h1"));
 await p.screenshot({ path: S + "cart.png", fullPage: true });
 // sign in → guest cart merges into DB
-await p.goto((process.env.E2E_BASE ?? "http://localhost:3000") + "/login?next=/cart");
+await p.goto((process.env.E2E_BASE ?? "http://localhost:3000") + "/login?next=/cart"); await p.waitForLoadState("networkidle"); // wait for hydration: filling earlier can be wiped by it
 await p.fill("#phone", "0912 345 678"); await p.click("text=Continue");
 await p.waitForSelector("#code"); await p.waitForTimeout(500);
 const { execSync } = await import("node:child_process"); const code = execSync(`docker exec $(docker ps -qf name=db) psql -U app -tAc "select split_part(value, chr(58), 1) from verification order by created_at desc limit 1"`).toString().trim(); console.log("otp row:", code);
