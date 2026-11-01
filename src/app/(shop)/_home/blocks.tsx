@@ -9,11 +9,11 @@ import { SmartLink } from "./smart-link";
 
 export function Tiles({ config }: { config: BlockConfig<"tiles"> }) {
   if (!config.items.length) return null;
-  const ratio = config.columns === 3 ? "aspect-square" : "aspect-[4/5]"; // prototype: small banners 4:5, "more info" squares
+  const ratio = config.columns === 3 ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/5] lg:aspect-[3/2]"; // prototype: small banners 4:5, "more info" squares
   return (
-    <section className="mx-auto w-full max-w-5xl">
+    <section className="mx-auto w-full max-w-5xl lg:max-w-7xl">
       {config.heading && <SectionTitle className="mb-4">{config.heading}</SectionTitle>}
-    <ul className={`grid gap-2 ${config.columns === 3 ? "grid-cols-3 px-4" : "grid-cols-2 px-2"}`}>
+    <ul className={`grid gap-2 ${config.columns === 3 ? "grid-cols-3 px-4 lg:gap-6 lg:px-8" : "grid-cols-2 px-2 lg:gap-6 lg:px-8"}`}>
       {config.items.map((t, i) => (
         <li key={i}>
           <SmartLink href={t.link} className="group block">
@@ -34,9 +34,9 @@ export async function ProductsBlock({ config, cards }: { config: BlockConfig<"pr
   if (!cards.length) return null;
   const t = await getT();
   return (
-    <section className="mx-auto w-full max-w-5xl px-4">
+    <section className="mx-auto w-full max-w-5xl px-4 lg:max-w-7xl lg:px-8">
       <SectionTitle className="mb-4">{config.title}</SectionTitle>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4">{cards.map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 lg:gap-x-6">{cards.map((p) => <ProductCard key={p.id} p={p} />)}</ul>
       {config.viewAll && <div className="mt-6 text-center"><SmartLink href={config.viewAll} className={pillOutline}>{t("View all")}</SmartLink></div>}
     </section>
   );
@@ -44,16 +44,16 @@ export async function ProductsBlock({ config, cards }: { config: BlockConfig<"pr
 
 export function Feature({ config }: { config: BlockConfig<"feature"> }) {
   return (
-    <section className="mx-auto w-full max-w-5xl">
+    <section className="mx-auto w-full max-w-5xl lg:max-w-7xl">
       {config.heading && <SectionTitle className="mb-4">{config.heading}</SectionTitle>}
-      <div className="md:grid md:grid-cols-2 md:items-center md:px-4">
+      <div className="md:grid md:grid-cols-2 md:items-center md:px-4 lg:gap-16 lg:px-8">
         {config.image && (
           // eslint-disable-next-line @next/next/no-img-element -- our own resized /uploads files
           <img src={config.image} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
         )}
-        <div className="flex flex-col items-center gap-2.5 px-6 py-5 text-center">
-          <h2 className="text-base font-semibold">{config.title}</h2>
-          {config.text && <p className="text-[13px] leading-relaxed whitespace-pre-line text-neutral-600">{config.text}</p>}
+        <div className="flex flex-col items-center gap-2.5 px-6 py-5 text-center lg:items-start lg:text-left">
+          <h2 className="text-base font-semibold lg:text-3xl">{config.title}</h2>
+          {config.text && <p className="text-[13px] leading-relaxed whitespace-pre-line text-neutral-600 lg:max-w-md lg:text-base">{config.text}</p>}
           {config.button && config.link && <SmartLink href={config.link} className="mt-1 text-[13px] font-medium underline">{config.button} →</SmartLink>}
         </div>
       </div>
@@ -64,7 +64,7 @@ export function Feature({ config }: { config: BlockConfig<"feature"> }) {
 export function Categories({ config, items }: { config: BlockConfig<"categories">; items: { id: number; name: string; slug: string }[] }) {
   if (!items.length) return null;
   return (
-    <section className="mx-auto w-full max-w-5xl px-4">
+    <section className="mx-auto w-full max-w-5xl px-4 lg:max-w-7xl lg:px-8">
       <SectionTitle className="mb-4">{config.title}</SectionTitle>
       <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 text-center text-[11px] tracking-[.08em] uppercase md:grid-cols-6">
         {items.map((c) => (
