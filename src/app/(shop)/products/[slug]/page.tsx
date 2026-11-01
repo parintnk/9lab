@@ -12,6 +12,7 @@ import { currentUserId } from "@/lib/session";
 import { Breadcrumb } from "../../_chrome/breadcrumb";
 import { HeartButton } from "../../heart-button";
 import { ProductCard } from "../../product-card";
+import { SectionBands } from "./bands";
 import { BuyBox } from "./buy-box";
 import { NotifyMe } from "./notify-me";
 import { ProductGallery } from "./product-gallery";
@@ -41,6 +42,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
       <div className="md:grid md:grid-cols-2 md:gap-10 md:px-5 md:py-8 lg:gap-16 lg:px-8 lg:pt-6 lg:pb-12">
         <ProductGallery images={p.images} alt={p.name} />
         <div className="flex flex-col gap-3.5 px-4 pt-3.5 pb-4 md:px-0 md:pt-0 lg:max-w-xl">
+          {cat && <a href={`/products?category=${cat.slug}`} className="hidden w-fit rounded-full bg-[var(--shop-accent)] px-4 py-1.5 text-xs font-semibold text-white lg:block">{cat.name}</a>}
           <div className="mt-1.5 flex items-start gap-3">
             <h1 className="flex-1 text-[22px] leading-[1.3] font-semibold lg:text-4xl">{p.name}</h1>
             <HeartButton productId={p.id} name={p.name} className="!size-[42px] shrink-0 border border-[#ccc] !text-[18px]" />
@@ -55,11 +57,11 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                   <p className="flex items-baseline gap-2.5"><b className="text-[20px]">{nt(variants[0].price)}</b></p>
                   <NotifyMe productId={p.id} slug={p.slug} signedIn={!!uid} subscribed={alerted.includes(p.id)} />
                 </>
-              : <BuyBox variants={variants.map(({ id, name, price, compareAtPrice, stock }) => ({ id, name, price, compareAtPrice, stock }))} />}
+              : <BuyBox name={p.name} image={p.images[0] ?? null} variants={variants.map(({ id, name, price, compareAtPrice, stock }) => ({ id, name, price, compareAtPrice, stock }))} />}
 
           <div className="mt-1 flex flex-col">
             {sections.map((sec) => (
-              <details key={sec.id} className="group border-b border-[#ddd] lg:mb-3 lg:rounded-xl lg:border-0 lg:bg-[var(--shop-card)] lg:px-5">
+              <details key={sec.id} className={`group border-b border-[#ddd] ${sec.kind === "text" ? "" : "lg:hidden"} lg:mb-3 lg:rounded-xl lg:border-0 lg:bg-[var(--shop-card)] lg:px-5`}>
                 <summary className="flex h-[52px] cursor-pointer list-none items-center justify-between text-[14px]">
                   {sec.title}<span className="inline-block font-normal transition-transform group-open:rotate-180">⌄</span>
                 </summary>
@@ -71,6 +73,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           </div>
         </div>
       </div>
+      <SectionBands sections={sections} />
       <Reviews productId={p.id} slug={p.slug} q={rq} />
       {recs.length > 0 && (
         <section>

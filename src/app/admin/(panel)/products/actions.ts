@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SECTION_KINDS } from "@/lib/section-kind";
 import { SKIN_TYPES } from "@/lib/skin-types";
 import { isUploadUrl, MAX_IMAGES, SLUG } from "@/lib/catalog-admin";
 import * as db from "@/lib/catalog-db";
@@ -13,7 +14,7 @@ const Name = z.string().trim().min(1, "Enter a name").max(120);
 const Slug = z.string().trim().max(80).regex(SLUG, "Slug: lowercase letters, numbers and dashes only");
 const CategoryId = Id.nullable();
 const Variant = z.object({ name: z.string().trim().max(60), price: z.number(), compareAtPrice: z.number().nullable(), stock: z.number() });
-const Section = z.object({ title: z.string().trim().min(1, "Give the section a title").max(80), body: z.string().trim().min(1, "Write something in the section").max(4000) });
+const Section = z.object({ title: z.string().trim().min(1, "Give the section a title").max(80), body: z.string().trim().min(1, "Write something in the section").max(4000), kind: z.enum(SECTION_KINDS).default("text") });
 
 const invalid = (e: z.ZodError): Res => ({ error: e.issues[0]?.message ?? "Invalid request" });
 const parse = <T extends z.ZodType>(schema: T, v: unknown) => { const p = schema.safeParse(v); return p.success ? { data: p.data } : { err: invalid(p.error) }; };

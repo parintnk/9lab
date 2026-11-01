@@ -48,7 +48,7 @@ export default async function ProductEditPage({ params }: PageProps<"/admin/prod
       <VariantsCard productId={p.id} variants={variants.map((v) => ({ id: v.id, name: v.name, price: v.price, compareAtPrice: v.compareAtPrice, stock: v.stock, active: v.active, ordered: ordered.has(v.id) }))} />
         </div>
         <div className="lg:col-span-2">
-      <SectionsCard productId={p.id} sections={sections.map((s) => ({ id: s.id, title: s.title, body: s.body }))} />
+      <SectionsCard productId={p.id} sections={sections.map((s) => ({ id: s.id, title: s.title, body: s.body, kind: s.kind }))} />
         </div>
       </div>
     </div>

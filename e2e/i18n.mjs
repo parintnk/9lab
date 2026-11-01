@@ -30,12 +30,12 @@ await p.goto(B + "/login"); await p.waitForLoadState("networkidle"); ok((await p
 ok((await p.locator("b:has-text(\"防詐騙提醒\")").count()) === 1 && (await p.locator("input#phone").count()) === 1, "scam alert translated");
 await p.reload(); ok((await lang(p)) === "zh-Hant-TW", "remembered after reload");
 // footer switcher → 简中
-await p.locator("footer ul[aria-label=Language] button:has-text('简体中文')").click(); await p.waitForTimeout(1500);
+await p.locator("footer ul[aria-label=Language]:visible button:has-text('简体中文')").click(); await p.waitForTimeout(1500);
 ok((await p.textContent("h1")) === "欢迎回来" && (await lang(p)) === "zh-Hans", "footer switch to 简中");
-await p.locator("footer ul[aria-label=Language] button:has-text('English')").click(); await p.waitForTimeout(1500);
+await p.locator("footer ul[aria-label=Language]:visible button:has-text('English')").click(); await p.waitForTimeout(1500);
 ok((await p.textContent("h1")) === "Welcome back", "back to English");
 // search overlay + header labels in 繁中
-await p.locator("footer ul[aria-label=Language] button:has-text('繁體中文')").click(); await p.waitForTimeout(1500);
+await p.locator("footer ul[aria-label=Language]:visible button:has-text('繁體中文')").click(); await p.waitForTimeout(1500);
 await p.goto(B + "/"); await p.waitForLoadState("networkidle"); await p.keyboard.press("Escape"); // the welcome popup
 ok((await p.locator("text=每一滴都是科學").count()) === 1, "tagline translated");
 await p.click("button[aria-label=搜尋]"); ok((await p.locator("input[placeholder^=搜尋商品]").count()) === 1, "search overlay translated");

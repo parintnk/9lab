@@ -98,12 +98,12 @@ export async function removeVariant(id: number): Promise<Res> {
 }
 
 /* ── accordion sections ─────────────────────────────────────────────────────────────────────── */
-export async function createSection(productId: number, s: { title: string; body: string }): Promise<Res> {
+export async function createSection(productId: number, s: { title: string; body: string; kind: string }): Promise<Res> {
   const [{ top }] = await db.select({ top: max(productSection.sort) }).from(productSection).where(eq(productSection.productId, productId));
   const [row] = await db.insert(productSection).values({ productId, ...s, sort: (top ?? -1) + 1 }).returning({ id: productSection.id });
   return ok({ id: row.id });
 }
-export async function updateSection(id: number, s: { title: string; body: string }): Promise<Res> {
+export async function updateSection(id: number, s: { title: string; body: string; kind: string }): Promise<Res> {
   const r = await db.update(productSection).set(s).where(eq(productSection.id, id)).returning({ id: productSection.id });
   return r.length ? ok() : { error: "Section not found" };
 }

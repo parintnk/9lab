@@ -5,7 +5,7 @@ import { readGuest, writeGuest } from "@/lib/guest-store";
 import { MAX_QTY, type Rates } from "@/lib/shop";
 
 type Cart = {
-  lines: Line[]; count: number; setQty: (variantId: number, qty: number) => void; add: (variantId: number, n: number) => void;
+  lines: Line[]; count: number; setQty: (variantId: number, qty: number) => void; add: (variantId: number, n: number) => void; buyNow: (variantId: number, n: number) => Promise<void>;
   favorites: number[]; toggleFavorite: (productId: number) => void; // product ids
   rates: Rates; // shipping prices as of the last full page load: display only, the server decides at checkout
 };
@@ -52,8 +52,15 @@ export function CartProvider({ userId, rates, children }: { userId: string | nul
     setQty(variantId, (lines.find((l) => l.variantId === variantId)?.qty ?? 0) + n);
   }, [lines, setQty]);
 
+  // "Buy now": like add, but resolves once a signed-in cart is saved on the server (the checkout page reads it from there)
+  const buyNow = useCallback(async (variantId: number, n: number) => {
+    const qty = Math.min((lines.find((l) => l.variantId === variantId)?.qty ?? 0) + n, MAX_QTY);
+    setQty(variantId, qty);
+    if (userId) await saveLine({ variantId, qty });
+  }, [lines, setQty, userId]);
+
   const count = lines.reduce((s, l) => s + l.qty, 0);
-  return <CartCtx.Provider value={{ lines, count, setQty, add, favorites, toggleFavorite, rates }}>{children}</CartCtx.Provider>;
+  return <CartCtx.Provider value={{ lines, count, setQty, add, buyNow, favorites, toggleFavorite, rates }}>{children}</CartCtx.Provider>;
 }
 
 const indexOr = (lines: Line[], id: number) => {

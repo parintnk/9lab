@@ -51,6 +51,7 @@ export const productSection = pgTable("product_section", {
   productId: integer("product_id").notNull().references(() => product.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   body: text("body").notNull(), // one bullet per line
+  kind: text("kind").notNull().default("text"), // text | benefits | steps | tags: how the desktop page draws it (src/lib/section-kind.ts)
   sort: integer("sort").default(0).notNull(),
 });
 

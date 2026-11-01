@@ -141,6 +141,13 @@
       "when": 1793445356966,
       "tag": "0019_default_store_addr",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793534794850,
+      "tag": "0020_product_section_kind",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "product_section" ADD COLUMN "kind" text DEFAULT 'text' NOT NULL;
