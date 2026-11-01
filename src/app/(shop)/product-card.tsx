@@ -15,7 +15,7 @@ export function ProductCard({ p, onUnfavorite, badge }: { p: Card; onUnfavorite?
     <li className="flex flex-col gap-1.5 text-center text-neutral-900">
       <div className="relative">
         <Link href={`/products/${p.slug}`} aria-label={p.name} className="group block">
-          <ProductImage src={p.image} alt={p.name} label="PRODUCT IMAGE" className="aspect-square w-full lg:transition-opacity lg:duration-200 lg:group-hover:opacity-85" />
+          <ProductImage src={p.image} alt={p.name} label="PRODUCT IMAGE" className="aspect-square w-full lg:rounded-2xl lg:transition-opacity lg:duration-200 lg:group-hover:opacity-85" />
           {p.soldOut && (
             <span className="absolute inset-0 grid place-items-center bg-white/60">
               <span className="bg-neutral-900 px-2.5 py-[5px] text-[10px] font-semibold tracking-[.12em] text-white">{t("SOLD OUT")}</span>

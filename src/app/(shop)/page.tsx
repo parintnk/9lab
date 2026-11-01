@@ -26,7 +26,7 @@ export default async function HomePage(props: PageProps<"/">) {
       {blocks.length === 0 ? <ProductsPage {...(props as unknown as PageProps<"/products">)} /> : (
         <main className={`flex flex-col gap-10 pb-12 lg:gap-28 lg:pb-28 ${blocks[0].type === "slides" ? "" : "pt-6 lg:pt-12"}`}>{/* a hero banner runs edge to edge; anything else gets breathing room under the header */}
           <h1 className="sr-only">9Lab</h1>{/* every page needs one; the design shows the logo instead */}
-          {blocks.map((b, i) => <div key={b.id} className={b.type === "trust" ? "hidden lg:block" : blocks[i - 1]?.type === "slides" ? "-mt-8" : blocks[i - 1]?.type === "trust" && blocks[i - 2]?.type === "slides" ? "max-lg:-mt-8" : ""}>{/* prototype: the small banners sit 8px under the hero */}<Section block={b} /></div>)}
+          {blocks.map((b, i) => <div key={b.id} className={b.type === "trust" ? "hidden lg:-mt-16 lg:block" : blocks[i - 1]?.type === "slides" ? "-mt-8" : blocks[i - 1]?.type === "trust" && blocks[i - 2]?.type === "slides" ? "-mt-8 lg:-mt-12" : blocks[i - 1]?.type === "trust" ? "lg:-mt-12" : ""}>{/* prototype: the small banners sit 8px under the hero */}<Section block={b} /></div>)}
         </main>
       )}
       {popup.enabled && !session && <WelcomePopup popup={popup} />}
