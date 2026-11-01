@@ -19,6 +19,7 @@ await p.fill("#code", sql("select split_part(value, chr(58), 1) from verificatio
 await p.waitForURL("**/member/favorites"); await p.waitForTimeout(800);
 console.log("db favorites:", sql("select string_agg(p.slug, ',') from favorite f join product p on p.id=f.product_id join \"user\" u on u.id=f.user_id where u.phone_number='+886987654321'"));
 console.log("tab:", await p.textContent("[aria-current=page]"), "|", (await p.textContent("main")).replace(/\s+/g, " ").slice(0, 160));
+await p.waitForLoadState("networkidle"); // screenshot after hydration (Playwright touches inputs mid-hydration)
 await p.screenshot({ path: "e2e/out/favorites.png", fullPage: true });
 await p.click("main ul [aria-label^='Remove Lip']"); await p.waitForTimeout(400);
 console.log("after unheart:", await p.locator("main ul li").count(), "|", await p.textContent("[role=status]"));
@@ -28,6 +29,7 @@ await p.click("text=Add all to cart"); await p.waitForURL("**/cart"); await p.wa
 console.log("cart:", await p.textContent("main h1"));
 await p.goto(B + "/member/orders"); 
 console.log("orders:", (await p.textContent("main")).replace(/\s+/g, " ").slice(0, 300));
+await p.waitForLoadState("networkidle");
 await p.screenshot({ path: "e2e/out/orders.png", fullPage: true });
 console.log("errors:", errs);
 await b.close();
