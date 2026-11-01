@@ -117,6 +117,15 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Desktop storefront theme (lg+ only; mobile stays black/white until the client confirms the brand identity). Change here to re-theme. */
+:root {
+  --shop-bg: #faf7f3;
+  --shop-card: #f1ece6;
+  --shop-accent: #5f6f4c;
+  --shop-accent-soft: #dfe5d2;
+  --shop-ink: #2b2b26;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

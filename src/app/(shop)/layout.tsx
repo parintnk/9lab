@@ -37,7 +37,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
   const user = session?.user;
   const member = user ? { name: user.firstName || "there", tier: user.tier ?? "member", points: await pointsOf(user.id), coupons: await usableCoupons(user.id) } : null;
   return (
-    <div lang={HTML_LANG[locale]} className={`${plexMono.variable} flex min-h-screen flex-col text-neutral-900`} style={{ fontFamily: `${plex.style.fontFamily}, ${CJK[locale]}sans-serif` }}>
+    <div lang={HTML_LANG[locale]} className={`${plexMono.variable} flex min-h-screen flex-col text-neutral-900 lg:bg-[var(--shop-bg)]`} style={{ fontFamily: `${plex.style.fontFamily}, ${CJK[locale]}sans-serif` }}>
       <I18nProvider locale={locale} dict={dictFor(locale)}>
       <CartProvider userId={user?.id ?? null} rates={rates}>
         <AnnouncementBar items={announcement} />
