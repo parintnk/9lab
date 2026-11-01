@@ -42,7 +42,7 @@ export default function CartPage() {
   const empty = priced.length === 0;
   const box = "flex flex-col gap-2 p-4 text-[13px]";
   return (
-    <main className="mx-auto w-full max-w-2xl">
+    <main className="mx-auto w-full max-w-2xl lg:max-w-6xl">
       <Stepper step={1} />
       {empty ? (
         <div className="flex flex-col items-center gap-3.5 px-6 py-20 text-center">
@@ -51,8 +51,9 @@ export default function CartPage() {
           <Link href="/products" className="grid h-12 w-[200px] place-items-center rounded-full bg-neutral-900 text-[14px] text-white">{t("Shop now")}</Link>
         </div>
       ) : (
-        <div className="flex flex-col gap-4 p-4">
-          <h1 className="text-[20px] font-bold">{t("Cart ({n})", { n: count })}</h1>
+        <div className="flex flex-col gap-4 p-4 lg:grid lg:grid-cols-[1fr_380px] lg:gap-x-14 lg:px-8 lg:py-8">
+          <h1 className="text-[20px] font-bold lg:col-span-2">{t("Cart ({n})", { n: count })}</h1>
+          <div className="flex flex-col gap-4">
           <ul className="flex flex-col gap-4">
             {priced.map((l) => (
               <li key={l.variantId} className="flex gap-3 border-b border-[#eee] pb-4">
@@ -97,6 +98,8 @@ export default function CartPage() {
           </div>
           <AddonDeals deals={deals} inCart={buyable.map((l) => l.variantId)} hasOther={buyable.some((l) => !deals.some((d) => d.variantId === l.variantId))} onAdd={(id) => setQty(id, 1)} />
 
+          </div>
+          <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
           <dl className="flex flex-col gap-2 bg-[#f6f6f6] p-4 text-[13px]">
             <div className="flex justify-between"><dt>{t("Subtotal")}</dt><dd>{nt(subtotal)}</dd></div>
             <div className="flex justify-between"><dt>{t("Discount")}</dt><dd>{coupon.ok && coupon.ok.discount > 0 ? `−${nt(coupon.ok.discount)}` : "−NT$0"}</dd></div>
@@ -118,6 +121,7 @@ export default function CartPage() {
           {/* guests bounce through /login (WF 1.8) and come back with their cart merged */}
           <Link href="/checkout" className="grid h-12 place-items-center rounded-full bg-neutral-900 text-[14px] font-medium tracking-[.04em] text-white hover:bg-neutral-700">{t("Go to payment")}</Link>
           <Link href="/products" className="mb-6 grid h-12 place-items-center rounded-full border border-neutral-900 text-[14px] font-medium tracking-[.04em]">{t("Keep shopping")}</Link>
+          </div>
         </div>
       )}
 
