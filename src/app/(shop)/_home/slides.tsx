@@ -3,7 +3,7 @@ import { useT } from "@/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import { SmartLink } from "./smart-link";
 
-type Slide = { image: string; alt: string; link: string | null };
+type Slide = { image: string; alt: string; link: string | null; eyebrow?: string; title?: string; text?: string; button?: string };
 
 // WF 1.2 "HERO BANNER": swipe (scroll-snap), moves on by itself every 5 s, dots show where you are.
 // Stops while pointed at / focused / touched, and for people who ask for less motion.
@@ -31,8 +31,21 @@ export function Slides({ items }: { items: Slide[] }) {
           // eslint-disable-next-line @next/next/no-img-element -- our own resized /uploads files
           const img = <img src={s.image} alt={s.alt} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} draggable={false} className="aspect-[4/5] w-full object-cover md:aspect-[21/9]" />;
           return (
-            <div key={s.image + i} role="group" aria-roledescription="slide" aria-label={t("{i} of {n}", { i: i + 1, n })} className="w-full shrink-0 snap-center">
+            <div key={s.image + i} role="group" aria-roledescription="slide" aria-label={t("{i} of {n}", { i: i + 1, n })} className="relative w-full shrink-0 snap-center">
               {s.link ? <SmartLink href={s.link}>{img}</SmartLink> : img}
+              {/* desktop only: the admin's text sits on the left of the picture; without a headline the picture stands alone */}
+              {s.title && (
+                <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-full items-center bg-gradient-to-r from-[var(--shop-bg)]/70 via-[var(--shop-bg)]/25 to-transparent lg:flex">
+                  <div className="mx-auto w-full max-w-7xl px-8">
+                    <div className="flex max-w-md flex-col items-start gap-4 text-[var(--shop-ink)]">
+                      {s.eyebrow && <span className="rounded bg-[var(--shop-accent)] px-2.5 py-1 font-mono text-[11px] tracking-[.14em] text-white uppercase">{s.eyebrow}</span>}
+                      <p className="text-5xl leading-[1.1] font-medium text-pretty">{s.title}</p>
+                      {s.text && <p className="text-lg leading-snug text-[var(--shop-ink)]/80">{s.text}</p>}
+                      {s.button && s.link && <span className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--shop-ink)] px-6 text-sm font-medium text-white">{s.button} <span aria-hidden>→</span></span>}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { WelcomePopup } from "./_chrome/welcome-popup";
 import { Categories, Feature, ProductsBlock, Tiles } from "./_home/blocks";
 import { Slides } from "./_home/slides";
+import { Trust } from "./_home/trust";
 import ProductsPage from "./products/page";
 
 // WF 1.2 · the home page: the sections the admin set up at /admin/home, top to bottom.
@@ -25,7 +26,7 @@ export default async function HomePage(props: PageProps<"/">) {
       {blocks.length === 0 ? <ProductsPage {...(props as unknown as PageProps<"/products">)} /> : (
         <main className={`flex flex-col gap-10 pb-12 lg:gap-28 lg:pb-28 ${blocks[0].type === "slides" ? "" : "pt-6 lg:pt-12"}`}>{/* a hero banner runs edge to edge; anything else gets breathing room under the header */}
           <h1 className="sr-only">9Lab</h1>{/* every page needs one; the design shows the logo instead */}
-          {blocks.map((b, i) => <div key={b.id} className={blocks[i - 1]?.type === "slides" ? "-mt-8" : ""}>{/* prototype: the small banners sit 8px under the hero */}<Section block={b} /></div>)}
+          {blocks.map((b, i) => <div key={b.id} className={b.type === "trust" ? "hidden lg:block" : blocks[i - 1]?.type === "slides" ? "-mt-8" : blocks[i - 1]?.type === "trust" && blocks[i - 2]?.type === "slides" ? "max-lg:-mt-8" : ""}>{/* prototype: the small banners sit 8px under the hero */}<Section block={b} /></div>)}
         </main>
       )}
       {popup.enabled && !session && <WelcomePopup popup={popup} />}
@@ -37,6 +38,7 @@ async function Section({ block: b }: { block: Block }) {
   switch (b.type) {
     case "slides": return <Slides items={b.config.items} />;
     case "tiles": return <Tiles config={b.config} />;
+    case "trust": return <Trust config={b.config} />;
     case "feature": return <Feature config={b.config} />;
     case "categories": {
       const items = await db.select({ id: category.id, name: category.name, slug: category.slug }).from(category).where(and(eq(category.active, true), isNull(category.parentId))).orderBy(asc(category.sort), asc(category.id));

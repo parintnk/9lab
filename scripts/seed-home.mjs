@@ -25,14 +25,16 @@ async function ph(w, h, bg, lines) {
 }
 
 const heroes = ["Autumn barrier care", "New: Oil-Control Gel Cream", "Gift sets", "Sensitive skin edit"];
-const slides = await Promise.all(heroes.map(async (t, i) => ({ image: await ph(780, 975, ["#e6e6e6", "#e2e2e2", "#e9e9e9", "#e4e4e4"][i], [`HERO BANNER · ${i + 1} / 4`, t]), alt: t, link: "/products" })));
-const small = await Promise.all([["Sensitive skin edit", "serum"], ["Gift sets", "cream"]].map(async ([t, c]) => ({ image: await ph(600, 750, "#e8e8e8", ["SMALL BANNER", t]), title: t, link: `/products?category=${c}` })));
+const heroText = [["FOR DRY & SENSITIVE SKIN", "Autumn barrier care", "Rebuild the barrier before the cold sets in.", "Shop Now"], ["FOR OILY & COMBINATION SKIN", "Oil-Control Gel Cream", "Lightweight hydration with long-lasting oil balance.", "Shop Now"], ["GIFT SETS", "Curated routines", "Ready-to-give sets for healthier skin.", "Shop Gifts"], ["SENSITIVE SKIN", "Sensitive skin edit", "Soothing care for a stronger skin barrier.", "Shop Edit"]];
+const slides = await Promise.all(heroes.map(async (t, i) => ({ image: await ph(780, 975, ["#e6e6e6", "#e2e2e2", "#e9e9e9", "#e4e4e4"][i], [`HERO BANNER · ${i + 1} / 4`, t]), alt: t, link: "/products", eyebrow: heroText[i][0], title: heroText[i][1], text: heroText[i][2], button: heroText[i][3] })));
+const small = await Promise.all([["Sensitive skin edit", "serum", "Soothing care for a stronger skin barrier.", "Shop Edit"], ["Gift sets", "cream", "Curated routines for healthier skin.", "Shop Gift Sets"]].map(async ([t, c, text, button]) => ({ image: await ph(600, 750, "#e8e8e8", ["SMALL BANNER", t]), title: t, link: `/products?category=${c}`, text, button })));
 const promo = await ph(780, 585, "#e8e8e8", ["PROMO BANNER", "Autumn barrier care"]);
 const story = await ph(780, 585, "#e8e8e8", ["BRAND STORY IMAGE", "lab / founder"]);
-const info = await Promise.all([["CORPORATE PURCHASE", "customer-info"], ["WEDDING GIFT", "customer-info"], ["STORE", "about"]].map(async ([t, p]) => ({ image: await ph(400, 400, "#e8e8e8", ["IMG"]), title: t, link: `/pages/${p}` })));
+const info = await Promise.all([["CORPORATE PURCHASE", "customer-info", "Tailored solutions for teams and organizations."], ["WEDDING GIFT", "customer-info", "Thoughtful skincare gifts for your special day."], ["STORE", "about", "Visit our offline store in Taipei."]].map(async ([t, p, text]) => ({ image: await ph(400, 400, "#e8e8e8", ["IMG"]), title: t, link: `/pages/${p}`, text })));
 
 const blocks = [
   ["slides", { items: slides }],
+  ["trust", { items: [{ icon: "flask", title: "Evidence-based Formula", text: "Science-backed, visible results" }, { icon: "leaf", title: "Gentle & Skin-friendly", text: "For sensitive skin" }, { icon: "shield", title: "Clean & Safe", text: "No unnecessary additives" }, { icon: "recycle", title: "More Sustainable", text: "Considerate to skin and planet" }] }],
   ["tiles", { heading: "", columns: 2, items: small }],
   ["products", { title: "New arrivals", mode: "newest", limit: 4, productIds: [], viewAll: "/products" }],
   ["feature", { heading: "Promotion", image: promo, title: "Buy 2, get 15% off", text: "All barrier-care products · until 10/31", button: "Shop the offer", link: "/products" }],
