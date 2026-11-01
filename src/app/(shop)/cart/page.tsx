@@ -57,7 +57,7 @@ export default function CartPage() {
           <ul className="flex flex-col gap-4">
             {priced.map((l) => (
               <li key={l.variantId} className="flex gap-3 border-b border-[#eee] pb-4">
-                <Link href={`/products/${l.slug}`} className="flex-none"><ProductImage src={l.image} alt={l.productName} className="size-[84px]" /></Link>
+                <Link href={`/products/${l.slug}`} className="flex-none"><ProductImage src={l.image} alt={l.productName} className="size-[84px] lg:size-28 lg:rounded-xl" /></Link>
                 <div className="flex flex-1 flex-col gap-1.5">
                   <Link href={`/products/${l.slug}`} className="text-[13px]">{l.productName}</Link>
                   <span className="text-[12px] text-[#777]">{l.variantName}</span>
@@ -100,7 +100,7 @@ export default function CartPage() {
 
           </div>
           <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <dl className="flex flex-col gap-2 bg-[#f6f6f6] p-4 text-[13px]">
+          <dl className="flex flex-col gap-2 bg-[#f6f6f6] p-4 text-[13px] lg:rounded-2xl lg:bg-[var(--shop-card)] lg:p-6 lg:text-sm">
             <div className="flex justify-between"><dt>{t("Subtotal")}</dt><dd>{nt(subtotal)}</dd></div>
             <div className="flex justify-between"><dt>{t("Discount")}</dt><dd>{coupon.ok && coupon.ok.discount > 0 ? `−${nt(coupon.ok.discount)}` : "−NT$0"}</dd></div>
             {coupon.ok?.gift && <div className="flex justify-between"><dt>{t("Free gift")}</dt><dd>{coupon.ok.gift}</dd></div>}
@@ -112,15 +112,15 @@ export default function CartPage() {
             {left <= 0 ? `✓ ${t("Free shipping unlocked")}` : t("Add {amount} more for free shipping", { amount: nt(left) })}
           </p>
 
-          <div className={`${box} border border-[#ddd] px-4 py-3.5`}>
+          <div className={`${box} border border-[#ddd] px-4 py-3.5 lg:rounded-2xl`}>
             <div className="text-[11px] font-semibold tracking-[.14em] text-[#666]">{t("REWARDS FROM THIS ORDER")}</div>
             <div className="flex justify-between"><span>{t("Points")}</span><b>+{pointsFor(subtotal)}</b></div>
             <span className="text-[11px] text-[#777]">{t("Added after the order is completed. Guests: sign in to earn.")}</span>
           </div>
 
           {/* guests bounce through /login (WF 1.8) and come back with their cart merged */}
-          <Link href="/checkout" className="grid h-12 place-items-center rounded-full bg-neutral-900 text-[14px] font-medium tracking-[.04em] text-white hover:bg-neutral-700">{t("Go to payment")}</Link>
-          <Link href="/products" className="mb-6 grid h-12 place-items-center rounded-full border border-neutral-900 text-[14px] font-medium tracking-[.04em]">{t("Keep shopping")}</Link>
+          <Link href="/checkout" className="grid h-12 place-items-center rounded-full bg-neutral-900 text-[14px] font-medium tracking-[.04em] text-white hover:bg-neutral-700 lg:h-14 lg:rounded-lg lg:bg-[var(--shop-ink)]">{t("Go to payment")}</Link>
+          <Link href="/products" className="mb-6 grid h-12 place-items-center rounded-full border border-neutral-900 text-[14px] font-medium tracking-[.04em] lg:h-14 lg:rounded-lg">{t("Keep shopping")}</Link>
           </div>
         </div>
       )}

@@ -277,3 +277,6 @@ Breadcrumb (Home / Shop / category / product), rounded gallery with a vertical t
 
 ### 2026-11-01 · Stock photos in the dev data (mock-up only)
 Six brand-free Unsplash photos (Unsplash License; credits: Mona Jain, Toa Heftiba, Eveling Salazar, Jocelyn Morales, Kelsey Curtis, Avtar Singh) were resized into `./uploads` (git-ignored) and written into the dev DB: hero slides, banners, promo, story, "More info" tiles and the 6 products. Photos showing a third-party brand label (Ela De Pure, The Ordinary, Nuance, Necessaire) were skipped. Re-running `scripts/seed-home.mjs` brings the grey placeholders back. Replace with 9Lab's own photography before launch; the category circles have no picture field yet.
+
+### 2026-11-01 · Desktop cart + checkout (lg+ only)
+Cart: cream summary card, larger rounded item pictures, rounded CTAs. Checkout: 1152px frame, form on the left and a sticky "Order summary" card on the right on BOTH screens (lines, subtotal, coupon, shipping "Next step" until a method is chosen, total, points). Mobile keeps its collapsible / inline summary (those blocks are `lg:hidden`); the coupon box stays in the form on screen 2 so its state and the hidden `coupon` / `expectedTotal` inputs are untouched. No pricing or server logic changed. Mobile layout compared before/after with a signed-in cart (only the quantities differed between runs).
