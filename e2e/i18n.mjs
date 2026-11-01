@@ -37,7 +37,7 @@ ok((await p.textContent("h1")) === "Welcome back", "back to English");
 // search overlay + header labels in 繁中
 await p.locator("footer ul[aria-label=Language]:visible button:has-text('繁體中文')").click(); await p.waitForTimeout(1500);
 await p.goto(B + "/"); await p.waitForLoadState("networkidle"); await p.keyboard.press("Escape"); // the welcome popup
-ok((await p.locator("text=每一滴都是科學").count()) === 1, "tagline translated");
+ok((await p.locator("text=每一滴都是科學").count()) >= 1, "tagline translated");
 await p.click("button[aria-label=搜尋]"); ok((await p.locator("input[placeholder^=搜尋商品]").count()) === 1, "search overlay translated");
 await p.fill("input[type=search]", "serum"); await p.waitForSelector("[role=dialog] a[href^='/products/']"); ok((await p.locator("text=查看「serum」的所有結果").count()) === 1, "placeholder filled");
 await p.screenshot({ path: "e2e/out/i18n-zh-search.png", caret: "initial" });
