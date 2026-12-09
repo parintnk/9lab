@@ -47,11 +47,11 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
     router.refresh();
   }
 
-  const button = "grid h-12 w-full place-items-center rounded-full bg-neutral-900 text-[14px] font-medium tracking-[.04em] text-white hover:bg-neutral-700 disabled:opacity-40";
-  const tab = "flex-1 border-b-2 border-transparent py-3 text-center text-[#888] aria-selected:border-neutral-900 aria-selected:font-semibold aria-selected:text-neutral-900";
+  const button = "grid h-12 w-full place-items-center rounded-full bg-neutral-900 text-[14px] font-medium tracking-[.04em] text-white hover:bg-neutral-700 disabled:opacity-40 lg:bg-[var(--shop-accent)] lg:hover:bg-[var(--shop-accent)] lg:hover:brightness-95";
+  const tab = "flex-1 border-b-2 border-transparent py-3 text-center text-[#888] aria-selected:border-neutral-900 aria-selected:font-semibold aria-selected:text-neutral-900 lg:aria-selected:border-[var(--shop-accent)]";
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-4 px-5 py-6">
+    <main className="mx-auto flex w-full max-w-sm flex-col gap-4 px-5 py-6 lg:my-16 lg:max-w-md lg:rounded-2xl lg:bg-[var(--shop-card)] lg:p-10">
       <div role="tablist" className="flex border-b border-[#ddd] text-[14px]">
         <button type="button" role="tab" aria-selected={mode === "in"} onClick={() => setMode("in")} className={tab}>{t("Sign in")}</button>
         <button type="button" role="tab" aria-selected={mode === "up"} onClick={() => setMode("up")} className={tab}>{t("Sign up")}</button>
@@ -62,14 +62,14 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
         <form onSubmit={sendCode} className="flex flex-col gap-4">
           <div>
             <label htmlFor="phone" className="mb-1.5 block text-[12px] text-[#555]">{t("Mobile number")}</label>
-            <div className="flex h-[46px] items-center border border-[#bdbdbd] text-[13px] focus-within:border-neutral-900">
+            <div className="flex h-[46px] items-center border border-[#bdbdbd] text-[13px] focus-within:border-neutral-900 lg:rounded-xl lg:bg-white">
               <span className="flex h-full items-center border-r border-[#ddd] px-3">+886</span>
               <input id="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="912 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-full min-w-0 flex-1 border-none px-3 outline-none" required />
             </div>
             {error && <p role="alert" className="mt-1.5 text-[12px] text-[#b00020]">{error}</p>}
           </div>
           <button disabled={busy} className={button}>{t("Continue")}</button>
-          <div className="border border-[#ddd] bg-[#f6f6f6] p-3 text-[12px] leading-normal text-[#444]">
+          <div className="border border-[#ddd] bg-[#f6f6f6] p-3 text-[12px] leading-normal text-[#444] lg:rounded-xl lg:border-0 lg:bg-white">
             <b className="mb-1 block text-[12px] tracking-[.06em]">{t("NEXT: SMS CODE")}</b>
             {t("Enter the 6-digit code sent by SMS. No password.")}
           </div>
@@ -80,7 +80,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
             <label htmlFor="code" className="mb-1.5 block text-[12px] text-[#555]">{t("Enter the 6-digit code sent to {phone}", { phone: e164 })}</label>
             <input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6}
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-              className="h-[46px] w-full border border-[#bdbdbd] px-3 text-center text-2xl tracking-[0.5em] outline-none focus:border-neutral-900" required autoFocus />
+              className="h-[46px] w-full border border-[#bdbdbd] px-3 text-center text-2xl tracking-[0.5em] outline-none focus:border-neutral-900 lg:rounded-xl lg:bg-white" required autoFocus />
             {error && <p role="alert" className="mt-1.5 text-[12px] text-[#b00020]">{error}</p>}
           </div>
           <button disabled={busy || code.length !== 6} className={button}>{t("Verify")}</button>
@@ -97,7 +97,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
         </>
       )}
 
-      <p className="border border-dashed border-[#888] p-3 text-[12px] leading-[1.55] text-[#333]">
+      <p className="border border-dashed border-[#888] p-3 text-[12px] leading-[1.55] text-[#333] lg:rounded-xl">
         <b>{t("Scam alert:")}</b> {t("9Lab will never ask for your OTP code or ask you to use an ATM. Call 165 if in doubt.")}
       </p>
       <span className="mb-2 text-center text-[11px] leading-normal text-[#777]">{t("By continuing you agree to our Terms of Service and Privacy Policy.")}</span>
