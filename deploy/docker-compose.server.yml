@@ -1,0 +1,43 @@
+# Compose file for the VPS (copied to /opt/9lab/docker-compose.yml by deploy/deploy.sh).
+# The app image is built on the developer's machine and loaded here, because next build needs more RAM than a small VPS has.
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: app
+    # small-server settings (~1 GB RAM shared with the app); raise on a bigger machine
+    command: postgres -c shared_buffers=96MB -c max_connections=30 -c work_mem=4MB -c effective_cache_size=256MB -c maintenance_work_mem=32MB
+    volumes: [pgdata:/var/lib/postgresql]
+    ports: ["127.0.0.1:5432:5432"] # localhost only (reach it from your machine with an SSH tunnel), never public
+    healthcheck:
+      test: pg_isready -U app
+      interval: 5s
+
+  app:
+    image: 9lab-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@db:5432/app
+      UPLOAD_DIR: /data/uploads
+      NODE_OPTIONS: --max-old-space-size=320
+    mem_limit: 480m
+    volumes: [uploads:/data/uploads] # admin-uploaded images; scripts/backup.sh archives this too
+    depends_on: { db: { condition: service_healthy } }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set in .env}
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy:/data]
+    depends_on: [app]
+
+volumes:
+  pgdata:
+  caddy:
+  uploads:

@@ -5,5 +5,5 @@
 set -e
 cd "$(dirname "$0")/.."
 . ./.env
-docker compose exec -T app wget -qO- --post-data='' --header="Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/expire-orders
+docker compose exec -T app wget -qO- --post-data='' --header="Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/expire-orders
 echo

@@ -1,5 +1,6 @@
 export async function sendSms(to: string, text: string) {
-  if (process.env.NODE_ENV !== "production") {
+  // SMS_DRY_RUN=1 lets a staging server log codes like dev does (no provider yet); leave it unset in real production.
+  if (process.env.NODE_ENV !== "production" || process.env.SMS_DRY_RUN === "1") {
     console.log(`[sms → ${to}] ${text}`);
     return;
   }
