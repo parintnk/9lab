@@ -28,16 +28,40 @@ services:
     volumes: [uploads:/data/uploads] # admin-uploaded images; scripts/backup.sh archives this too
     depends_on: { db: { condition: service_healthy } }
 
+  # NewebPay / ezPay stand-in (scripts/mock-newebpay.mjs): payment page, 7-ELEVEN store map, labels, e-invoices. Staging only:
+  # remove this service and point the NEWEBPAY_* / EZPAY_* variables in .env at the real hosts when 9Lab's accounts exist.
+  sandbox:
+    image: node:24-alpine
+    restart: unless-stopped
+    working_dir: /sandbox
+    command: node mock-newebpay.mjs
+    env_file: .env
+    environment:
+      MOCK_PORT: "3198"
+      MOCK_HOST: 0.0.0.0
+      MOCK_STATE: /state/state.json
+      SHOP_URL: https://${DOMAIN}
+    mem_limit: 96m
+    volumes: [./sandbox:/sandbox:ro, sandbox-state:/state]
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       DOMAIN: ${DOMAIN:?set in .env}
+      SANDBOX_AUTH_HASH: ${SANDBOX_AUTH_HASH:-}
+    networks:
+      default:
+        # containers reach the shop and the sandbox through Caddy with the same public host names (valid HTTPS, no hairpin through the internet)
+        aliases:
+          - ${DOMAIN}
+          - sandbox.${DOMAIN}
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy:/data]
-    depends_on: [app]
+    depends_on: [app, sandbox]
 
 volumes:
   pgdata:
   caddy:
   uploads:
+  sandbox-state:

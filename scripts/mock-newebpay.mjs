@@ -172,14 +172,14 @@ export function createMock({ port = 3198, shopUrl = process.env.SHOP_URL ?? "htt
       } catch (e) { note(`error: ${e.message}`); res.statusCode = 500; res.end(String(e.message)); }
     });
   });
-  // listen on this machine only: the sandbox can push statuses into the shop
-  return { server, state, pushStatus, pay, listen: () => new Promise((r) => server.listen(port, "127.0.0.1", r)), close: () => new Promise((r) => server.close(r)) };
+  // listen on this machine only (MOCK_HOST=0.0.0.0 inside the staging container): the sandbox can push statuses into the shop
+  return { server, state, pushStatus, pay, listen: () => new Promise((r) => server.listen(port, process.env.MOCK_HOST ?? "127.0.0.1", r)), close: () => new Promise((r) => server.close(r)) };
 }
 
 // CLI
 if (import.meta.url === `file://${process.argv[1]}`) {
   try { process.loadEnvFile(new URL("../.env", import.meta.url).pathname); } catch { /* keys may be in the environment */ }
-  const m = createMock({ port: Number(process.env.MOCK_PORT ?? 3198), persist: new URL("../.mock-newebpay-state.json", import.meta.url).pathname });
+  const m = createMock({ port: Number(process.env.MOCK_PORT ?? 3198), persist: process.env.MOCK_STATE ?? new URL("../.mock-newebpay-state.json", import.meta.url).pathname });
   await m.listen();
   console.log(`NewebPay sandbox: http://localhost:${process.env.MOCK_PORT ?? 3198}/   (shop: ${process.env.SHOP_URL ?? "http://localhost:3000"})`);
 }

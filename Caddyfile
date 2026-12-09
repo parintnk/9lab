@@ -2,3 +2,13 @@
 	encode zstd gzip
 	reverse_proxy app:3000
 }
+
+# Staging only: the NewebPay/ezPay stand-in. Shoppers use the public pages; the control console (set statuses, switches) needs a password.
+sandbox.{$DOMAIN} {
+	encode zstd gzip
+	@console path / /__mode /__push
+	basic_auth @console {
+		admin {$SANDBOX_AUTH_HASH}
+	}
+	reverse_proxy sandbox:3198
+}
