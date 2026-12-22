@@ -307,3 +307,15 @@ staging รัน `scripts/mock-newebpay.mjs` เป็นคอนเทนเ�
 - `mock-newebpay.mjs` เพิ่ม env `MOCK_HOST` (ค่าเริ่มต้น 127.0.0.1) และ `MOCK_STATE` (ที่เก็บสถานะ) ใช้ในคอนเทนเนอร์
 - ออเดอร์ตัวอย่างบน staging: `9L26120982605` (Picked up) และ `9L26120911266` (Paid) มีพัสดุ ป้าย ใบกำกับครบ · ภาพตัวอย่างเอกสารอยู่ที่ `~/9lab-samples/` (ในเครื่อง) และ `~/9lab-samples/staging/`
 - ceiling: เป็นของจำลองตามคู่มือ (ลายน้ำ SAMPLE) ไม่ใช่ผลของ NewebPay/ezPay จริง
+
+### 2026-12-22 · ทำต่อบนเครื่องอื่น (handoff)
+**โค้ด:** `website/` → `git@github.com:parintnk/9lab.git` (public, branch `main`) · `prototype/` → `git@github.com:parintnk/9lab-prototype.git` (push `main` = Vercel deploy `https://9lab-prototype.vercel.app`). สองโฟลเดอร์อยู่ใต้ `9Lab/` ข้างกัน (`website` อ้าง `../prototype` และ `../docs`)
+**ไม่อยู่ใน git ต้องเตรียมเอง:**
+- `website/.env` (คัดลอกจาก `.env.example`; ค่าลับส่งผ่านที่ปลอดภัยเท่านั้น) และ `.env.local` (ใช้ชี้ sandbox :3198 ตอน dev ไม่จำเป็นถ้าไม่ได้ทดสอบ logistics/ezPay)
+- ฐานข้อมูล dev: `docker compose up -d db` → `npm run db:migrate` → `npm run db:seed` (ข้อมูลตั้งต้น) แล้วค่อยรัน `node scripts/seed-home.mjs`; ภาพสินค้า stock/โฟลเดอร์ `uploads/` ไม่อยู่ใน git (ดึงจาก VPS ได้: `/opt/9lab/backups/<วัน>.uploads.tgz`)
+- แอดมิน dev: `npm run admin:create -- you@example.com` (รหัสผ่านถามตอนรัน; อย่าใช้ `dev-admin-password-1` บนเซิร์ฟเวอร์)
+- `../docs/` (เอกสาร NewebPay/ezPay) และ PDF/รูปอ้างอิงจากลูกค้า อยู่นอก repo ต้องคัดลอกเอง
+- คีย์ SSH เข้า `root@152.42.229.22` (เพิ่มคีย์ใหม่ใน `/root/.ssh/authorized_keys` จากเครื่องที่เข้าได้ก่อน)
+**ทดสอบ:** `npm test` (node --test) · e2e: `e2e/run.sh` ใช้พอร์ต 3000 กับ DB dev (ถ้าพอร์ต 3000 ถูกโปรเจกต์อื่นใช้ ให้ตั้ง `E2E_BASE`) · ชุด checkout/orders/addon/i18n3 ต้องรันบนสำเนาที่ไม่มี `.env.local` (ดูหมายเหตุ clean copy ด้านบน)
+**Staging (VPS):** ดูหัวข้อ "Staging บน VPS" · deploy ใหม่: `deploy/deploy.sh` (build อิมเมจในเครื่อง → ส่งขึ้นเซิร์ฟเวอร์) · **cron บนเซิร์ฟเวอร์ (ตั้ง 2026-12-22):** ทุกชั่วโมง `scripts/expire-orders.sh` (ยกเลิกออเดอร์ที่ไม่จ่าย) และ 03:00 `scripts/backup.sh` → `/opt/9lab/backups/` (เก็บ 14 วัน; **ยังเป็นสำเนาในดิสก์เดียวกัน** ควรคัดลอกออกนอกเครื่อง) · log ที่ `/var/log/9lab-cron.log`
+**งานค้างหลักๆ:** deploy โค้ดล่าสุดทับ staging (อิมเมจบนเซิร์ฟเวอร์สร้างเมื่อ 2026-12-09) · SMS provider · NewebPay/ezPay จริง · โดเมนจริง · รูปสินค้าและสี/ฟอนต์แบรนด์จาก 9Lab · e2e `checkout` ให้ครบ (เห็นผ่านทุกขั้นยกเว้นขั้นสุดท้ายที่ชนพอร์ต) · งานเก็บรายละเอียดหน้า member (การ์ดออเดอร์/คูปอง, กริดคูปอง, การ์ดทักทาย)
