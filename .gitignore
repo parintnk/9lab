@@ -42,7 +42,7 @@ next-env.d.ts
 
 backups/
 !.env.example
-uploads/
+/uploads/
 i18n-missing.json
 e2e/out/
 newebpay-record/
